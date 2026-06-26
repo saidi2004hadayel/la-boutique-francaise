@@ -35,6 +35,7 @@ security:
     # Note: Only the *first* matching rule is applied
     access_control:
         - { path: ^/compte, roles: ROLE_USER }
+        - { path: ^/commande, roles: ROLE_USER }
         # - { path: ^/profile, roles: ROLE_USER }
 
 when@test:

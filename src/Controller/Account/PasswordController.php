@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Controller;
+namespace App\Controller\Account;
 
 use App\Form\PasswordUserType;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -11,15 +10,18 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
-final class AccountController extends AbstractController
+class PasswordController extends AbstractController
 {
-    #[Route('/compte', name: 'app_account')]
-    public function index(): Response
+
+
+    private $entityManager;
+
+    public function __construct(EntityManagerInterface  $entityManager)
     {
-        return $this->render('account/index.html.twig');
+        $this -> entityManager = $entityManager;
     }
     #[Route('/compte/modifier-mot-de-passe', name: 'app_account_modify_pwd')]
-    public function password(Request $request,UserPasswordHasherInterface $passwordHasher,EntityManagerInterface $entityManager): Response
+    public function index(Request $request,UserPasswordHasherInterface $passwordHasher): Response
     {
 
         $user = $this->getUser();
@@ -36,10 +38,11 @@ final class AccountController extends AbstractController
             $newPlainPassword = $form->get('plainPassword')->getData();
             $hashedPassword = $passwordHasher->hashPassword($user, $newPlainPassword);
             $user->setPassword($hashedPassword);
-            $entityManager->flush();
+            $this->entityManager->flush();
         }
-        return $this->render('account/password.html.twig',[
+        return $this->render('account/password/index.html.twig',[
             'modifyPwd'=>$form->createView()]);
     }
 
 }
+

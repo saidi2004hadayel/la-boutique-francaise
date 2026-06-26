@@ -38,6 +38,12 @@ class Address
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user = null;
 
+
+    public function __toString()
+    {
+   return $this->getFirstname().' '.$this->getLastname().'<br/>'.$this->getAddress().'<br/>'.$this->getCity().'<br/>'.$this->getPostal().'<br/>'.$this->getCountry();
+    }
+
     public function getId(): ?int
     {
         return $this->id;

@@ -35,7 +35,11 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(UserCrudController::class,'Users', 'fa fa-user')->setAction('index');
         yield MenuItem::linkTo(CategoryCrudController::class,'Categories', 'fa fa-list')->setAction('index');
 
+#the syntax is diff from the video also mknch def l class just the crud
         yield MenuItem::linkTo(ProductCrudController::class,'Products', 'fa fa-list')->setAction('index');
+        yield MenuItem::linkTo(CarrierCrudController::class,'Transporteur', 'fa fa-list')->setAction('index');
+
+        yield MenuItem::linkTo(OrderCrudController::class,'Commande', 'fa fa-list')->setAction('index');
 
     }
 }

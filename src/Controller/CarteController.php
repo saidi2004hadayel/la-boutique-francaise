@@ -11,9 +11,15 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class CarteController extends AbstractController
 {
-    #[Route('/mon-panier', name: 'app_carte')]
-    public function index(Cart $cart): Response
+    #[Route('/mon-panier/{motif}', name: 'app_carte',defaults: ['motif'=>null])]
+    public function index(Cart $cart,$motif): Response
     {
+        if ($motif =="annulation") {
+$this->addFlash(
+    'info',
+    'Paiement annulè : Vous pouvez mettre a jour votre panier et voter commande '
+);
+        }
         return $this->render('carte/index.html.twig',[
             'cart' => $cart->getCart(),
             'totalWt' => $cart->getTotalWt(),
