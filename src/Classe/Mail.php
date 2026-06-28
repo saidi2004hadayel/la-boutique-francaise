@@ -7,7 +7,7 @@ class Mail{
 
 public static function send($to_email,$to_name,$subject,$template,$vars=null){
     //recurpation du templateontent
-    $content =file_get_contents(dirname(__DIR__).'/mail/'.$template);
+    $content =file_get_contents(dirname(__DIR__).'/Mail/'.$template);
     //recupere de var facultatif
     if($vars){
         foreach($vars as $key=>$var){

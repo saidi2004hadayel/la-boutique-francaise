@@ -52,10 +52,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: Order::class, mappedBy: 'user')]
     private Collection $orders;
 
+    /**
+     * @var Collection<int, Product>
+     */
+    #[ORM\ManyToMany(targetEntity: Product::class, inversedBy: 'users')]
+    private Collection $wishlistes;
+
     public function __construct()
     {
         $this->addresses = new ArrayCollection();
         $this->orders = new ArrayCollection();
+        $this->wishlistes = new ArrayCollection();
     }
     public function __toString(): string
     {
@@ -223,6 +230,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
                 $order->setUser(null);
             }
         }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Product>
+     */
+    public function getWishlistes(): Collection
+    {
+        return $this->wishlistes;
+    }
+
+    public function addWishliste(Product $wishliste): static
+    {
+        if (!$this->wishlistes->contains($wishliste)) {
+            $this->wishlistes->add($wishliste);
+        }
+
+        return $this;
+    }
+
+    public function removeWishliste(Product $wishliste): static
+    {
+        $this->wishlistes->removeElement($wishliste);
 
         return $this;
     }

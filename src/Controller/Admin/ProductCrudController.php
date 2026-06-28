@@ -6,6 +6,7 @@ use App\Entity\Product;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
@@ -38,7 +39,8 @@ class ProductCrudController extends AbstractCrudController
             $required=false;
         }
         return [
-            TextField::new('name'),
+            TextField::new('name')->setLabel('Nom de produit '),
+            BooleanField::new('isHomePage')->setLabel('Produit a la une')->setHelp("vous permet d'afficher un produit sur la home page " ),
             SlugField::new('slug')->setLabel('URL slug')->setTargetFieldName('name')->setHelp('URL slug genere automatiquement'),
             TextEditorField::new('description')->setLabel('Description')->setHelp('Description'),
             ImageField::new('illustration')->setLabel('Image')->setHelp('Image de produit ')->setUploadedFileNamePattern('[year]-[month]-[day]-[contenthash].[extension]')->setBasePath('/uploads')->setUploadDir('public/uploads')->setRequired($required),

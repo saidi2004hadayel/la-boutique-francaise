@@ -47,6 +47,8 @@
                     {% if app.user %}
                         #if connected show his name on the icon when pressing it taking him to profile page account
                         <a href="{{ path('app_account') }}"><i data-feather="user"></i>{{ app.user.firstname }}</a>
+
+                        <a href="{{ path('app_account_wishlist') }}" ><i data-feather="heart"></i></a>
                     {% else %}
                         #else take him to the login screnn if he is not connected
                     <a href="{{ path('app_login') }}"><i data-feather="user"></i></a>
