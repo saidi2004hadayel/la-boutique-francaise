@@ -18,7 +18,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Component\HttpFoundation\Response;
-
+use App\Classe\State;
 class OrderCrudController extends AbstractCrudController
 {
     private $em;
@@ -52,19 +52,27 @@ class OrderCrudController extends AbstractCrudController
 
     public function changeState($order, $state)
     {
-        $order->setState((int)$state); // ← Cast to integer
+        $order->setState((int)$state);
         $this->em->flush();
-         $this->addFlash('success', 'Le statut de la commande a été mis à jour.');
 
-         //informer user par mail de son statut
-
-        $mail=new Mail();
-        $vars =[
+        // Send email notification
+        $mail = new Mail();
+        $vars = [
             'firstname' => $order->getUser()->getFirstname(),
+            'lastname' => $order->getUser()->getLastname(),
+            'order_id' => $order->getId(),
+            'state' => $state
         ];
 
-        $mail->send($order->getUser()->getEmail(), $order->getUser()->getFirstname().' '.$order->getUser()->getLastname(),State::STATE[$state]['email_subject'] ,State::STATE[$state]['email_template'] , "order_state_".$state.".html", $vars);
+        $mail->send(
+            $order->getUser()->getEmail(),
+            $order->getUser()->getFirstname() . ' ' . $order->getUser()->getLastname(),
+            'Modification de statut de votre commande',
+            'order_state_' . $state . '.html',
+            $vars
+        );
 
+        $this->addFlash('success', 'Le statut de la commande a été mis à jour.');
     }
 
     #[AdminRoute(path: '/{entityId}', name: 'show')]
