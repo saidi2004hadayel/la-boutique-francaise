@@ -1,13 +1,26 @@
-{% if field.value == 1 %}
-    <span class="badge text-bg-secondary">en attente de paiement</span>
-{% elseif field.value ==2 %}
+{# This template is used in the order list to display state with colors #}
+{% set state = field.value %}
+{% set color = 'secondary' %}
 
-    <span class="badge text-bg-success">Payée</span>
-
-{% elseif field.value ==3 %}
-    <span class="badge text-bg-success">En cours de preparation</span>
-{% elseif field.value ==4 %}
-    <span class="badge text-bg-success">Expediée</span>
-{% elseif field.value ==5%}
-    <span class="badge text-bg-success">Annulée</span>
+{% if state == 1 %}
+    {% set color = 'warning' %}
+    {% set label = 'En attente de paiement' %}
+{% elseif state == 2 %}
+    {% set color = 'success' %}
+    {% set label = 'Payée' %}
+{% elseif state == 3 %}
+    {% set color = 'primary' %}
+    {% set label = 'En préparation' %}
+{% elseif state == 4 %}
+    {% set color = 'info' %}
+    {% set label = 'Expédiée' %}
+{% elseif state == 5 %}
+    {% set color = 'danger' %}
+    {% set label = 'Annulée' %}
+{% else %}
+    {% set label = 'Statut inconnu' %}
 {% endif %}
+
+<span class="badge bg-{{ color }}" style="font-size: 0.85rem; padding: 5px 12px;">
+    {{ label }}
+</span>

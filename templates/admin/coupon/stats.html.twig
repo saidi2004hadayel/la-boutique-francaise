@@ -1,0 +1,71 @@
+{% extends '@EasyAdmin/layout.html.twig' %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <h1>🏷️ Statistiques des coupons</h1>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6>Total coupons</h6>
+                    <h2>{{ totalCoupons }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6>Coupons actifs</h6>
+                    <h2>{{ activeCoupons }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h6>Total utilisations</h6>
+                    <h2>{{ totalUsed }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Type</th>
+                        <th>Valeur</th>
+                        <th>Utilisations</th>
+                        <th>Max</th>
+                        <th>Expire</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for coupon in coupons %}
+                        <tr>
+                            <td><strong>{{ coupon.code }}</strong></td>
+                            <td>{{ coupon.discountType }}</td>
+                            <td>{{ coupon.discountLabel }}</td>
+                            <td>{{ coupon.usedCount }}</td>
+                            <td>{{ coupon.maxUses ?? '∞' }}</td>
+                            <td>{{ coupon.expiresAt ? coupon.expiresAt|date('d/m/Y') : 'Jamais' }}</td>
+                            <td>
+                                {% if coupon.isValid %}
+                                    <span class="badge bg-success">✅ Actif</span>
+                                {% else %}
+                                    <span class="badge bg-danger">❌ Inactif</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

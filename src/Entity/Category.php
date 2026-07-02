@@ -26,9 +26,10 @@ class Category
      */
     #[ORM\OneToMany(targetEntity: Product::class, mappedBy: 'category')]
     private Collection $products;
-public function __toString(){
-    return $this->name;
-}
+    public function __toString()
+    {
+        return $this->name ?? 'Catégorie sans nom';
+    }
     public function __construct()
     {
         $this->products = new ArrayCollection();

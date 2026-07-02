@@ -10,13 +10,13 @@
         </div>
     {% else %}
         <div class="btn-group mb-3" role="group">
-            <a href="{{ current_url }}?state=3" class="btn btn-primary btn-sm">
+            <a href="{{ current_url }}?state=3" class="btn btn-primary btn-sm" onclick="return confirm('Passer la commande en préparation ?')">
                 🔄 En cours de préparation
             </a>
-            <a href="{{ current_url }}?state=4" class="btn btn-success btn-sm">
+            <a href="{{ current_url }}?state=4" class="btn btn-success btn-sm" onclick="return confirm('Marquer la commande comme expédiée ?')">
                 📦 Expédiée
             </a>
-            <a href="{{ current_url }}?state=5" class="btn btn-danger btn-sm">
+            <a href="{{ current_url }}?state=5" class="btn btn-danger btn-sm" onclick="return confirm('Annuler la commande ?')">
                 ❌ Annulée
             </a>
         </div>
@@ -32,7 +32,16 @@
 
     <h3>Commande N°{{ order.id }}</h3>
 
-    {{ include('admin/state.html.twig', {field: {'value': order.state}}) }}
+    {# Display state with proper styling #}
+    <span class="badge {% if order.state == 1 %}bg-warning{% elseif order.state == 2 %}bg-success{% elseif order.state == 3 %}bg-primary{% elseif order.state == 4 %}bg-info{% elseif order.state == 5 %}bg-danger{% else %}bg-secondary{% endif %}">
+        {% if order.state == 1 %}En attente de paiement
+        {% elseif order.state == 2 %}Payée
+        {% elseif order.state == 3 %}En préparation
+        {% elseif order.state == 4 %}Expédiée
+        {% elseif order.state == 5 %}Annulée
+        {% else %}Statut inconnu
+        {% endif %}
+    </span>
     <br/>
     <br/>
     <span>Passée le {{ order.createdAt|date('d/m/Y') }}</span><br/>
@@ -63,20 +72,39 @@
         </tr>
         </thead>
         <tbody>
+        {% set totalWt = 0 %}
+        {% set totalTva = 0 %}
+
         {% for product in order.orderDetails %}
+            {% set price = product.productPrice %}
+            {% set qty = product.productQuantity %}
+            {% set tvaRate = product.productTva|default(20) %}
+            {% set priceHt = price / (1 + (tvaRate / 100)) %}
+            {% set totalWt = totalWt + (price * qty) %}
+            {% set totalTva = totalTva + ((priceHt * qty) * (tvaRate / 100)) %}
+
             <tr>
-                <td><img src="/uploads/{{ product.productIllustration }}" width="150px" alt=""></td>
+                <td>
+                    {% if product.productIllustration %}
+                        <img src="/uploads/{{ product.productIllustration }}" width="150px" alt="">
+                    {% else %}
+                        <span class="text-muted">Pas d'image</span>
+                    {% endif %}
+                </td>
                 <td>{{ product.productName }}</td>
                 <td>{{ product.productQuantity }}</td>
                 <td>{{ product.productPrice|price }}</td>
                 <td>{{ product.productTva }}%</td>
-                {% set coeff = 1 + (product.productTva / 100) %}
-                <td>{{ ((product.productPrice * coeff) * product.productQuantity)|price }}</td>
+                <td>{{ ((product.productPrice * (1 + (product.productTva / 100))) * product.productQuantity)|price }}</td>
             </tr>
         {% endfor %}
+
+        {# Add carrier #}
+        {% set totalWt = totalWt + order.carrierPrice %}
+
         <tr>
             <td></td>
-            <td>{{ order.carrierName }}</td>
+            <td><strong>{{ order.carrierName }}</strong></td>
             <td>1</td>
             <td></td>
             <td></td>
@@ -86,8 +114,17 @@
     </table>
 
     <div class="text-right fs-5">
-        <strong>Total H.T</strong> {{ (order.totalWt - order.totalTva)|price }}<br/>
-        <strong>Total TVA</strong> {{ order.totalTva|price }}<br/>
-        <strong>Total T.T.C</strong> {{ order.totalWt|price }}<br/>
+        <strong>Total H.T</strong> {{ (totalWt - totalTva)|price }}<br/>
+        <strong>Total TVA</strong> {{ totalTva|price }}<br/>
+        <strong>Total T.T.C</strong> {{ totalWt|price }}<br/>
+
+        {% if order.couponCode %}
+            <div class="text-success mt-2">
+                <strong>Code promo:</strong> {{ order.couponCode }}<br/>
+                <strong>Réduction:</strong> -{{ order.couponDiscount|price }}<br/>
+                <hr>
+                <strong>Total après réduction:</strong> {{ (totalWt - order.couponDiscount)|price }}
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

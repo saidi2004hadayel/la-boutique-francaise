@@ -22,4 +22,20 @@ final class OrderController extends AbstractController
             'order' => $order,
         ]);
     }
+    #[Route('/compte/commande/suivi/{id_order}', name: 'app_account_order_tracking')]
+    public function tracking($id_order, OrderRepository $orderRepository): Response
+    {
+        $order = $orderRepository->findOneBy([
+            'id' => $id_order,
+            'user' => $this->getUser()
+        ]);
+
+        if (!$order) {
+            return $this->redirectToRoute('app_home');
+        }
+
+        return $this->render('account/order/order_tracking.html.twig', [
+            'order' => $order,
+        ]);
+    }
 }

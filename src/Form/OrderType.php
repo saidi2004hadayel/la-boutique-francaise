@@ -7,6 +7,7 @@ use App\Entity\Carrier;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -32,12 +33,23 @@ class OrderType extends AbstractType
                 'expanded' => true,
                 'label_html' => true,
             ])
+            ->add('couponCode', TextType::class, [
+                'label' => 'Code promo',
+                'required' => false,
+                'mapped' => false,
+                'attr' => [
+                    'placeholder' => 'Entrez votre code promo',
+                    'class' => 'form-control',
+                ],
+            ])
+
             ->add ('submit', SubmitType::class, [
                 'label' => 'Valider',
                 'attr' => [
                     'class' => ' w-100 btn btn-success',
                 ]
             ])
+
         ;
     }
 

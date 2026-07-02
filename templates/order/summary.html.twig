@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarteController!{% endblock %}
+{% block title %}Récapitulatif de ma commande{% endblock %}
 
 {% block body %}
 
@@ -45,6 +45,18 @@
                     {{ choices.carriers.description }}
                 </div>
 
+                {# Display coupon if applied #}
+                {% if coupon is defined and coupon %}
+                    <div class="bg-light p-3 mt-3">
+                        <strong>Code promo appliqué</strong><br/>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-success">{{ coupon.code }}</span>
+                            <span class="text-success">-{{ couponDiscount|default(0)|price }}</span>
+                        </div>
+                        <small class="text-muted">{{ coupon.description ?? '' }}</small>
+                    </div>
+                {% endif %}
+
             </div>
 
             <div class="col-md-4">
@@ -53,21 +65,40 @@
                         <span class="fw-bold">Total produit</span>
                         <span>{{ fullCartQuantity }}</span>
                     </div>
+
+                    {# Show original total if coupon applied #}
+                    {% if coupon is defined and coupon %}
+                        <div class="d-flex justify-content-between mt-2 text-muted text-decoration-line-through">
+                            <span class="fw-bold">Sous-total</span>
+                            <span>{{ totalWt|price }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2 text-success">
+                            <span class="fw-bold">Réduction ({{ coupon.code }})</span>
+                            <span>-{{ couponDiscount|default(0)|price }}</span>
+                        </div>
+                    {% endif %}
+
                     <div class="d-flex justify-content-between mt-2">
                         <span class="fw-bold">Total transporteur</span>
                         <span>{{ choices.carriers.price|price }}</span>
                     </div>
+
+                    {# Final total #}
+                    {% set finalTotal = totalWithDiscount|default(totalWt) + choices.carriers.price %}
                     <div class="d-flex justify-content-between mt-2">
                         <span class="fw-bold">Total commande</span>
-                        <span>{{ (totalWt + choices.carriers.price)|price }}</span>
+                        <span>{{ finalTotal|price }}</span>
                     </div>
+
                     <div class="mt-3">
-                        {% set orderId = order is not null ? order.id : 2 %}
-                        <a href="{{ path('app_payment', {'id_order': orderId}) }}" class="btn btn-success w-100">Payer</a>
+                        <a href="{{ path('app_payment', {'id_order': order.id}) }}" class="btn btn-success w-100">
+                            Payer
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
+
     </div>
 
 {% endblock %}

@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Résultats de recherche{% endblock %}
+
+{% block body %}
+    <div class="container my-5">
+        <div class="row">
+            <!-- Sidebar with filters -->
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Filtres</h5>
+
+                        <form method="get" action="{{ path('app_search') }}">
+                            <div class="mb-3">
+                                <label class="form-label">Catégorie</label>
+                                <select name="category" class="form-select">
+                                    <option value="">Toutes les catégories</option>
+                                    {% for cat in categories %}
+                                        <option value="{{ cat.slug }}" {% if category == cat.slug %}selected{% endif %}>
+                                            {{ cat.name }} ({{ cat.product_count }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            {% if query %}
+                                <input type="hidden" name="query" value="{{ query }}">
+                            {% endif %}
+
+                            <button type="submit" class="btn btn-primary w-100">Appliquer</button>
+                            <a href="{{ path('app_search') }}" class="btn btn-outline-secondary w-100 mt-2">Réinitialiser</a>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6>Trier par</h6>
+                        <div class="d-flex flex-column gap-2">
+                            <a href="{{ path('app_search', {query: query, category: category, sort: 'newest'}) }}"
+                               class="btn btn-sm {% if sort == 'newest' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                                🆕 Plus récents
+                            </a>
+                            <a href="{{ path('app_search', {query: query, category: category, sort: 'price_asc'}) }}"
+                               class="btn btn-sm {% if sort == 'price_asc' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                                💰 Prix croissant
+                            </a>
+                            <a href="{{ path('app_search', {query: query, category: category, sort: 'price_desc'}) }}"
+                               class="btn btn-sm {% if sort == 'price_desc' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                                💰 Prix décroissant
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="col-md-9">
+                <h1 class="mb-4">
+                    Résultats de recherche
+                    {% if query %}
+                        <small class="text-muted fs-6">pour "{{ query }}"</small>
+                    {% endif %}
+                </h1>
+
+                <p class="text-muted">{{ products|length }} produit(s) trouvé(s)</p>
+
+                {% if products|length > 0 %}
+                    <div class="row">
+                        {% for product in products %}
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100">
+                                    <img src="/uploads/{{ product.illustration }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ product.name }}</h5>
+                                        <p class="card-text text-muted small">{{ product.category.name }}</p>
+                                        <p class="card-text">{{ product.priceWt|price }}</p>
+                                        <a href="{{ path('app_product', {slug: product.slug}) }}" class="btn btn-primary btn-sm w-100">Voir</a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <h5>Aucun produit trouvé</h5>
+                        <p>Essayez avec d'autres mots-clés ou consultez nos catégories.</p>
+                        <a href="{{ path('app_home') }}" class="btn btn-primary">Retour à l'accueil</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

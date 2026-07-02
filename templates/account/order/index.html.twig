@@ -12,7 +12,11 @@
                     <a href="{{ path('app_invoice_customer', {id_order: order.id}) }}" class="btn btn-success btn-sm">
                         📄 Facture
                     </a>
+                    <a href="{{ path('app_account_order_tracking', {id_order: order.id}) }}" class="btn btn-info btn-sm text-white">
+                        📦 Suivi
+                    </a>
                 </small>
+
                 <h5 class="mt-4">Ma commande N° {{ order.id }}</h5>
 
                 {{ include('admin/state.html.twig', {field: {'value': order.state}}) }}
@@ -70,9 +74,20 @@
                 <hr>
 
                 <div class="text-right fs-5">
-                    <strong>Total H.T</strong> {{ (order.totalWt - order.totalTva)|price }}<br/>
-                    <strong>Total TVA</strong> {{ order.totalTva|price }}<br/>
+                    <strong>Total H.T</strong> {{ (order.totalWt / 1.2)|price }}<br/>
+                    <strong>Total TVA (20%)</strong> {{ (order.totalWt - (order.totalWt / 1.2))|price }}<br/>
                     <strong>Total T.T.C</strong> {{ order.totalWt|price }}<br/>
+
+                    {% if order.couponCode %}
+                        <div class="text-success mt-2">
+                            <strong>🏷️ Code promo :</strong> {{ order.couponCode }}
+                            <br>
+                            <strong>Réduction :</strong> -{{ order.couponDiscount|price }}
+                            <br>
+                            <strong>Total après réduction :</strong>
+                            <span class="fw-bold">{{ (order.totalWt - order.couponDiscount)|price }}</span>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

@@ -17,151 +17,88 @@ class Order
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?\DateTime $createdAt = null;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    private ?\DateTimeInterface $createdAt = null;
+
+    #[ORM\ManyToOne]
+    private ?User $user = null;
 
     #[ORM\Column]
     private ?int $state = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 255, nullable: true)]
     private ?string $carrierName = null;
 
-    #[ORM\Column]
+    #[ORM\Column(nullable: true)]
     private ?float $carrierPrice = null;
 
-    #[ORM\Column(type: Types::TEXT)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $delivery = null;
 
-    /**
-     * @var Collection<int, OrderDetail>
-     */
-    #[ORM\OneToMany(targetEntity: OrderDetail::class, mappedBy: 'myOrder',cascade: ['persist'])]
+    // ===== TOTALS =====
+    #[ORM\Column(nullable: true)]
+    private ?float $totalWt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $totalTva = null;
+
+    // ===== COUPON FIELDS =====
+    #[ORM\Column(nullable: true)]
+    private ?string $couponCode = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $couponDiscount = null;
+
+    // ===== OPTIONAL: Relationship with Coupon entity =====
+    // #[ORM\ManyToOne]
+    // #[ORM\JoinColumn(nullable: true)]
+    // private ?Coupon $coupon = null;
+
+    // ===== STRIPE SESSION ID =====
+    #[ORM\Column(nullable: true)]
+    private ?string $stripeSessionId = null;
+
+    // ===== TRACKING FIELDS =====
+    #[ORM\Column(type: 'string', nullable: true)]
+    private ?string $trackingNumber = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTime $shippedAt = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTime $deliveredAt = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTime $processingAt = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTime $paidAt = null;
+
+    // ===== RELATIONSHIP =====
+    #[ORM\OneToMany(mappedBy: 'orderRef', targetEntity: OrderDetail::class, cascade: ['persist', 'remove'])]
     private Collection $orderDetails;
-
-    #[ORM\ManyToOne(inversedBy: 'orders')]
-    #[ORM\JoinColumn(nullable: false)]
-    private ?User $user = null;
-
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $stripe_session_id = null;
 
     public function __construct()
     {
         $this->orderDetails = new ArrayCollection();
+        $this->createdAt = new \DateTime();
     }
-public function getTotalWt(): float
-{
-    $totalTTC = 0.0;
-    $products =$this->getOrderDetails();
-    foreach ($products as $product) {
 
-        $coeff=1 +($product->getProductTva() /100);
-        $totalTTC +=  $product->getProductPrice() * $coeff;
-    }
-    return $totalTTC;
-}
-public function getTotalTva(): float
-{  $totalTva = 0.0;
-    $products =$this->getOrderDetails();
-    foreach ($products as $product) {
-        $coeff=$product->getProductTva() /100;
-         $totalTva +=  ($product->getProductPrice() * $coeff) * $product->getProductQuantity();
+    // ===== GETTERS AND SETTERS =====
 
-    }
-    return $totalTva + $this->getCarrierPrice();
-}
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    public function getCreatedAt(): ?\DateTime
+    public function getCreatedAt(): ?\DateTimeInterface
     {
         return $this->createdAt;
     }
 
-    public function setCreatedAt(\DateTime $createdAt): static
+    public function setCreatedAt(\DateTimeInterface $createdAt): static
     {
         $this->createdAt = $createdAt;
-
-        return $this;
-    }
-
-    public function getState(): ?int
-    {
-        return $this->state;
-    }
-
-    public function setState(int $state): static
-    {
-        $this->state = $state;
-
-        return $this;
-    }
-
-    public function getCarrierName(): ?string
-    {
-        return $this->carrierName;
-    }
-
-    public function setCarrierName(string $carrierName): static
-    {
-        $this->carrierName = $carrierName;
-
-        return $this;
-    }
-
-    public function getCarrierPrice(): ?float
-    {
-        return $this->carrierPrice;
-    }
-
-    public function setCarrierPrice(float $carrierPrice): static
-    {
-        $this->carrierPrice = $carrierPrice;
-
-        return $this;
-    }
-
-    public function getDelivery(): ?string
-    {
-        return $this->delivery;
-    }
-
-    public function setDelivery(string $delivery): static
-    {
-        $this->delivery = $delivery;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, OrderDetail>
-     */
-    public function getOrderDetails(): Collection
-    {
-        return $this->orderDetails;
-    }
-
-    public function addOrderDetail(OrderDetail $orderDetail): static
-    {
-        if (!$this->orderDetails->contains($orderDetail)) {
-            $this->orderDetails->add($orderDetail);
-            $orderDetail->setMyOrder($this);
-        }
-
-        return $this;
-    }
-
-    public function removeOrderDetail(OrderDetail $orderDetail): static
-    {
-        if ($this->orderDetails->removeElement($orderDetail)) {
-            // set the owning side to null (unless already changed)
-            if ($orderDetail->getMyOrder() === $this) {
-                $orderDetail->setMyOrder(null);
-            }
-        }
-
         return $this;
     }
 
@@ -173,19 +110,227 @@ public function getTotalTva(): float
     public function setUser(?User $user): static
     {
         $this->user = $user;
-
         return $this;
     }
 
+    public function getState(): ?int
+    {
+        return $this->state;
+    }
+
+    public function setState(int $state): static
+    {
+        $this->state = $state;
+        return $this;
+    }
+
+    public function getCarrierName(): ?string
+    {
+        return $this->carrierName;
+    }
+
+    public function setCarrierName(?string $carrierName): static
+    {
+        $this->carrierName = $carrierName;
+        return $this;
+    }
+
+    public function getCarrierPrice(): ?float
+    {
+        return $this->carrierPrice;
+    }
+
+    public function setCarrierPrice(?float $carrierPrice): static
+    {
+        $this->carrierPrice = $carrierPrice;
+        return $this;
+    }
+
+    public function getDelivery(): ?string
+    {
+        return $this->delivery;
+    }
+
+    public function setDelivery(?string $delivery): static
+    {
+        $this->delivery = $delivery;
+        return $this;
+    }
+
+    // ===== TOTALS =====
+    public function getTotalWt(): ?float
+    {
+        return $this->totalWt;
+    }
+
+    public function setTotalWt(?float $totalWt): static
+    {
+        $this->totalWt = $totalWt;
+        return $this;
+    }
+
+    public function getTotalTva(): ?float
+    {
+        return $this->totalTva;
+    }
+
+    public function setTotalTva(?float $totalTva): static
+    {
+        $this->totalTva = $totalTva;
+        return $this;
+    }
+
+    // ===== COUPON =====
+    public function getCouponCode(): ?string
+    {
+        return $this->couponCode;
+    }
+
+    public function setCouponCode(?string $couponCode): static
+    {
+        $this->couponCode = $couponCode;
+        return $this;
+    }
+
+    public function getCouponDiscount(): ?float
+    {
+        return $this->couponDiscount;
+    }
+
+    public function setCouponDiscount(?float $couponDiscount): static
+    {
+        $this->couponDiscount = $couponDiscount;
+        return $this;
+    }
+
+    // ===== STRIPE =====
     public function getStripeSessionId(): ?string
     {
-        return $this->stripe_session_id;
+        return $this->stripeSessionId;
     }
 
-    public function setStripeSessionId(?string $stripe_session_id): static
+    public function setStripeSessionId(?string $stripeSessionId): static
     {
-        $this->stripe_session_id = $stripe_session_id;
-
+        $this->stripeSessionId = $stripeSessionId;
         return $this;
+    }
+
+    // ===== TRACKING =====
+    public function getTrackingNumber(): ?string
+    {
+        return $this->trackingNumber;
+    }
+
+    public function setTrackingNumber(?string $trackingNumber): static
+    {
+        $this->trackingNumber = $trackingNumber;
+        return $this;
+    }
+
+    public function getShippedAt(): ?\DateTime
+    {
+        return $this->shippedAt;
+    }
+
+    public function setShippedAt(?\DateTime $shippedAt): static
+    {
+        $this->shippedAt = $shippedAt;
+        return $this;
+    }
+
+    public function getDeliveredAt(): ?\DateTime
+    {
+        return $this->deliveredAt;
+    }
+
+    public function setDeliveredAt(?\DateTime $deliveredAt): static
+    {
+        $this->deliveredAt = $deliveredAt;
+        return $this;
+    }
+
+    public function getProcessingAt(): ?\DateTime
+    {
+        return $this->processingAt;
+    }
+
+    public function setProcessingAt(?\DateTime $processingAt): static
+    {
+        $this->processingAt = $processingAt;
+        return $this;
+    }
+
+    public function getPaidAt(): ?\DateTime
+    {
+        return $this->paidAt;
+    }
+
+    public function setPaidAt(?\DateTime $paidAt): static
+    {
+        $this->paidAt = $paidAt;
+        return $this;
+    }
+
+    // ===== ORDER DETAILS =====
+    public function getOrderDetails(): Collection
+    {
+        return $this->orderDetails;
+    }
+
+    public function addOrderDetail(OrderDetail $orderDetail): static
+    {
+        if (!$this->orderDetails->contains($orderDetail)) {
+            $this->orderDetails->add($orderDetail);
+            $orderDetail->setOrderRef($this);
+        }
+        return $this;
+    }
+
+    public function removeOrderDetail(OrderDetail $orderDetail): static
+    {
+        if ($this->orderDetails->removeElement($orderDetail)) {
+            if ($orderDetail->getOrderRef() === $this) {
+                $orderDetail->setOrderRef(null);
+            }
+        }
+        return $this;
+    }
+
+    // ===== HELPER METHODS =====
+
+    public function getStatusLabel(): string
+    {
+        return match($this->state) {
+            1 => 'En attente de paiement',
+            2 => 'Payée',
+            3 => 'En cours de préparation',
+            4 => 'Expédiée',
+            5 => 'Annulée',
+            default => 'Inconnu'
+        };
+    }
+
+    public function getStatusClass(): string
+    {
+        return match($this->state) {
+            1 => 'pending',
+            2 => 'paid',
+            3 => 'processing',
+            4 => 'shipped',
+            5 => 'cancelled',
+            default => 'unknown'
+        };
+    }
+
+    public function getFinalTotal(): float
+    {
+        $total = $this->totalWt ?? 0;
+        $discount = $this->couponDiscount ?? 0;
+        return $total - $discount;
+    }
+
+    public function hasCoupon(): bool
+    {
+        return $this->couponCode !== null && $this->couponDiscount !== null && $this->couponDiscount > 0;
     }
 }

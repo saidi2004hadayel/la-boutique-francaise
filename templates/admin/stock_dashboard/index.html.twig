@@ -1,0 +1,476 @@
+{% extends '@EasyAdmin/layout.html.twig' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .stat-card {
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-radius: 12px;
+        }
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid #f1f2f6;
+            padding: 15px 20px;
+        }
+        .card-body {
+            padding: 20px;
+        }
+        .badge-status {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-status.success { background: #d4edda; color: #155724; }
+        .badge-status.warning { background: #fff3cd; color: #856404; }
+        .badge-status.danger { background: #f8d7da; color: #721c24; }
+        .progress-bar-custom {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .progress-bar-custom .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid mt-4">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+            <div>
+                <h1 class="mb-0">📊 Stock Dashboard</h1>
+                <p class="text-muted">Vue d'ensemble de votre inventaire</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <span class="badge bg-secondary me-2 align-self-center">🔄 {{ "now"|date('d/m/Y H:i') }}</span>
+                <a href="{{ path('admin_stock_refresh') }}" class="btn btn-sm btn-info text-white">
+                    🔄 Actualiser
+                </a>
+                <a href="{{ path('admin_stock_export') }}" class="btn btn-sm btn-success">
+                    📥 Exporter CSV
+                </a>
+            </div>
+        </div>
+
+        <!-- Alert Banner -->
+        {% if lowStock > 0 or outOfStock > 0 %}
+            <div class="alert alert-warning d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <strong>⚠️ Attention :</strong>
+                    {% if outOfStock > 0 %}
+                        <span class="badge bg-danger">{{ outOfStock }} produit(s) en rupture</span>
+                    {% endif %}
+                    {% if lowStock > 0 %}
+                        <span class="badge bg-warning text-dark ms-2">{{ lowStock }} produit(s) en stock limité</span>
+                    {% endif %}
+                </div>
+                <a href="#low-stock-section" class="btn btn-sm btn-outline-dark">Voir les produits ⬇️</a>
+            </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="mb-3">⚡ Actions rapides</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ path('admin_product_index') }}" class="btn btn-outline-primary btn-sm">
+                                📦 Gérer les produits
+                            </a>
+                            <a href="{{ path('admin_product_new') }}" class="btn btn-outline-success btn-sm">
+                                ➕ Ajouter un produit
+                            </a>
+                            <a href="{{ path('admin_stock_export') }}" class="btn btn-outline-info btn-sm">
+                                📥 Exporter le stock
+                            </a>
+                            <a href="{{ path('admin_stock_refresh') }}" class="btn btn-outline-warning btn-sm">
+                                🔄 Actualiser
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card bg-primary text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-uppercase text-white-50">Total Produits</h6>
+                                <h2 class="mb-0">{{ totalProducts }}</h2>
+                            </div>
+                            <span style="font-size: 40px;">📦</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card bg-success text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-uppercase text-white-50">En Stock</h6>
+                                <h2 class="mb-0">{{ inStock }}</h2>
+                                <small>{{ (inStock / totalProducts * 100)|round(1) }}%</small>
+                            </div>
+                            <span style="font-size: 40px;">✅</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card bg-warning text-dark h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-uppercase">Stock Limité</h6>
+                                <h2 class="mb-0">{{ lowStock }}</h2>
+                                <small>{{ (lowStock / totalProducts * 100)|round(1) }}%</small>
+                            </div>
+                            <span style="font-size: 40px;">⚠️</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card bg-danger text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-uppercase text-white-50">Rupture</h6>
+                                <h2 class="mb-0">{{ outOfStock }}</h2>
+                                <small>{{ (outOfStock / totalProducts * 100)|round(1) }}%</small>
+                            </div>
+                            <span style="font-size: 40px;">❌</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Value & Quantity & Health -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="text-muted">💰 Valeur du Stock</h6>
+                        <h2 class="text-primary">{{ totalStockValue|price }}</h2>
+                        <small class="text-muted">{{ totalStockQuantity }} unités en stock</small>
+                        <div class="row mt-2">
+                            <div class="col-6">
+                                <small class="text-muted">📦 {{ totalStockQuantity }} unités</small>
+                            </div>
+                            <div class="col-6 text-end">
+                                <small class="text-muted">{{ (totalStockValue / totalStockQuantity)|price }} / unité</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="text-muted">📦 Stock Moyen par Produit</h6>
+                        <h2 class="text-info">{{ (totalStockQuantity / totalProducts)|round(1) }}</h2>
+                        <small class="text-muted">unités par produit</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="text-muted">❤️ Santé du Stock</h6>
+                        {% set healthScore = (inStock / totalProducts * 100)|round(0) %}
+                        <h2 class="{% if healthScore >= 70 %}text-success{% elseif healthScore >= 40 %}text-warning{% else %}text-danger{% endif %}">
+                            {{ healthScore }}%
+                        </h2>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {% if healthScore >= 70 %}bg-success{% elseif healthScore >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
+                                 role="progressbar"
+                                 style="width: {{ healthScore }}%">
+                            </div>
+                        </div>
+                        <small class="text-muted">Produits disponibles</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">📊 Répartition du Stock</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="stockStatusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">📂 Stock par Catégorie</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="categoryStockChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Value Chart -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">💰 Valeur du Stock par Catégorie</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="categoryValueChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Low Stock & Out of Stock -->
+        <div id="low-stock-section" class="row g-4 mb-4">
+            {% if outOfStockProducts|length > 0 %}
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="mb-0">❌ Rupture de Stock ({{ outOfStockProducts|length }})</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush">
+                                {% for product in outOfStockProducts %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        {{ product.name }}
+                                        <span class="badge bg-danger rounded-pill">0</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if lowStockProducts|length > 0 %}
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-warning">
+                            <h5 class="mb-0">⚠️ Stock Limité (&lt; 5) ({{ lowStockProducts|length }})</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush">
+                                {% for product in lowStockProducts %}
+                                    {% if product.stock > 0 %}
+                                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                                            {{ product.name }}
+                                            <span class="badge bg-warning text-dark rounded-pill">{{ product.stock }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Category Statistics -->
+        {% if categoryStats|length > 0 %}
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">📋 Détails par Catégorie</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                    <tr>
+                                        <th>Catégorie</th>
+                                        <th>Total</th>
+                                        <th>✅ En Stock</th>
+                                        <th>⚠️ Limité</th>
+                                        <th>❌ Rupture</th>
+                                        <th>Stock Total</th>
+                                        <th>Valeur</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for name, stats in categoryStats %}
+                                        <tr>
+                                            <td><strong>{{ name }}</strong></td>
+                                            <td>{{ stats.total }}</td>
+                                            <td class="text-success">{{ stats.inStock }}</td>
+                                            <td class="text-warning">{{ stats.lowStock }}</td>
+                                            <td class="text-danger">{{ stats.outOfStock }}</td>
+                                            <td>{{ stats.stock }}</td>
+                                            <td>{{ stats.value|price }}</td>
+                                            <td>
+                                                {% if stats.outOfStock > 0 %}
+                                                    <span class="badge bg-danger">⚠️ Rupture</span>
+                                                {% elseif stats.lowStock > 0 %}
+                                                    <span class="badge bg-warning text-dark">⚠️ Stock limité</span>
+                                                {% else %}
+                                                    <span class="badge bg-success">✅ OK</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Data from server
+            const chartData = {{ chartData|json_encode|raw }};
+
+            // Chart 1: Stock Status Distribution
+            const ctx1 = document.getElementById('stockStatusChart');
+            if (ctx1) {
+                new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: chartData.stockStatus.labels,
+                        datasets: [{
+                            data: chartData.stockStatus.data,
+                            backgroundColor: chartData.stockStatus.colors,
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle'
+                                }
+                            }
+                        },
+                        cutout: '70%'
+                    }
+                });
+            }
+
+            // Chart 2: Stock by Category
+            const ctx2 = document.getElementById('categoryStockChart');
+            if (ctx2) {
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: chartData.categoryStock.labels,
+                        datasets: [{
+                            label: 'Stock disponible',
+                            data: chartData.categoryStock.data,
+                            backgroundColor: chartData.categoryStock.colors,
+                            borderRadius: 6,
+                            borderSkipped: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Chart 3: Category Value
+            const ctx3 = document.getElementById('categoryValueChart');
+            if (ctx3) {
+                new Chart(ctx3, {
+                    type: 'bar',
+                    data: {
+                        labels: chartData.categoryValue.labels,
+                        datasets: [{
+                            label: 'Valeur du stock (€)',
+                            data: chartData.categoryValue.data,
+                            backgroundColor: chartData.categoryValue.colors,
+                            borderRadius: 6,
+                            borderSkipped: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + ' €';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

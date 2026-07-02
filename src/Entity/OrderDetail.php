@@ -15,16 +15,13 @@ class OrderDetail
 
     #[ORM\ManyToOne(inversedBy: 'orderDetails')]
     #[ORM\JoinColumn(nullable: false)]
-    private ?Order $myOrder = null;
+    private ?Order $orderRef = null;
 
     #[ORM\Column(length: 255)]
     private ?string $productName = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 255, nullable: true)]
     private ?string $productIllustration = null;
-
-    #[ORM\Column]
-    private ?int $productQuantity = null;
 
     #[ORM\Column]
     private ?float $productPrice = null;
@@ -32,27 +29,24 @@ class OrderDetail
     #[ORM\Column]
     private ?float $productTva = null;
 
+    #[ORM\Column]
+    private ?int $productQuantity = null;
 
-    public function getProductPriceWt()
-    {
+    // ===== GETTERS AND SETTERS =====
 
-        $coef = 1+($this->productTva/100);
-        return $this->productPrice * $coef;
-    }
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    public function getMyOrder(): ?Order
+    public function getOrderRef(): ?Order
     {
-        return $this->myOrder;
+        return $this->orderRef;
     }
 
-    public function setMyOrder(?Order $myOrder): static
+    public function setOrderRef(?Order $orderRef): static
     {
-        $this->myOrder = $myOrder;
-
+        $this->orderRef = $orderRef;
         return $this;
     }
 
@@ -64,7 +58,6 @@ class OrderDetail
     public function setProductName(string $productName): static
     {
         $this->productName = $productName;
-
         return $this;
     }
 
@@ -73,22 +66,9 @@ class OrderDetail
         return $this->productIllustration;
     }
 
-    public function setProductIllustration(string $productIllustration): static
+    public function setProductIllustration(?string $productIllustration): static
     {
         $this->productIllustration = $productIllustration;
-
-        return $this;
-    }
-
-    public function getProductQuantity(): ?int
-    {
-        return $this->productQuantity;
-    }
-
-    public function setProductQuantity(int $productQuantity): static
-    {
-        $this->productQuantity = $productQuantity;
-
         return $this;
     }
 
@@ -100,7 +80,6 @@ class OrderDetail
     public function setProductPrice(float $productPrice): static
     {
         $this->productPrice = $productPrice;
-
         return $this;
     }
 
@@ -112,7 +91,21 @@ class OrderDetail
     public function setProductTva(float $productTva): static
     {
         $this->productTva = $productTva;
-
         return $this;
+    }
+
+    public function getProductQuantity(): ?int
+    {
+        return $this->productQuantity;
+    }
+
+    public function setProductQuantity(int $productQuantity): static
+    {
+        $this->productQuantity = $productQuantity;
+        return $this;
+    }
+    public function getProductPriceWt(): float
+    {
+        return $this->productPrice;
     }
 }

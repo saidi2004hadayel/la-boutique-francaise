@@ -50,7 +50,10 @@ class ProductCrudController extends AbstractCrudController
                 '10%' => '10',
                 '20%' => '20',
                 ]),
-            AssociationField::new('category','categories associes')
+            AssociationField::new('category','categories associes'),
+            NumberField::new('stock')->setLabel('Stock'),
+            TextField::new('stockStatus')->setLabel('Statut')->onlyOnIndex(),
+
 
 
 

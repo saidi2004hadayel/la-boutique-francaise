@@ -5,6 +5,8 @@ namespace App\Controller\Admin;
 use App\Entity\User;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextEditorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -28,6 +30,11 @@ class UserCrudController extends AbstractCrudController
         return [
             TextField::new('firstname')->setLabel('prenom'),
             TextField::new('lastname')->setLabel('nom'),
+            DateField::new('lastLoginAt')->setLabel('derniére connexion')->onlyOnIndex(),
+            ChoiceField::new('roles')->setChoices([
+                'ROLE_USER' => 'ROLE_USER',
+                'ROLE_ADMIN' => 'ROLE_ADMIN',
+            ])->allowMultipleChoices(),
             TextField::new('email')->setLabel('email')->onlyOnIndex(),
         ];
     }

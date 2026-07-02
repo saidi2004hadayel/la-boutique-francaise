@@ -1,62 +1,139 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarteController!{% endblock %}
+{% block title %}Mon Panier{% endblock %}
 
 {% block body %}
-
     <div class="container my-5">
         <h1>Mon panier ✅</h1>
-        <div class="row">
-            <div class="col-md-8">
 
+        {% if cart|length > 0 %}
+            <div class="row">
+                <div class="col-md-8">
+                    {% for product in cart %}
+                        <div class="row mt-2 align-items-center">
+                            <div class="col-md-2">
+                                <img src="/uploads/{{ product.object.illustration }}" class="img-fluid" alt="{{ product.object.name }}">
+                            </div>
+                            <div class="col-md-6">
+                                <strong>{{ product.object.name }}</strong>
+                                <span class="d-block small">{{ product.object.pricewt|price }}</span>
 
-                {% for product in cart %}
-
-                    <div class="row mt-2">
-
-                        <div class="col-md-2">
-                            <img src="/uploads/{{ product.object.illustration }}" class="img-fluid"
-                                 alt="{{ product.object.name }}">
+                                {# Stock Status #}
+                                {% if product.object.stock is defined and product.object.stock is not null %}
+                                    {% if product.object.stock == 0 %}
+                                        <span class="badge bg-danger mt-1">❌ Rupture de stock</span>
+                                    {% elseif product.object.stock <= 5 %}
+                                        <span class="badge bg-warning text-dark mt-1">⚠ Stock limité ({{ product.object.stock }})</span>
+                                    {% else %}
+                                        <span class="badge bg-success mt-1">✅ En stock ({{ product.object.stock }})</span>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            <div class="col-md-2 text-center">
+                                <a href="{{ path('app_cart_decrease', {id: product.object.id}) }}" class="btn btn-sm btn-outline-secondary">−</a>
+                                <span class="badge text-bg-secondary mx-1">{{ product.qty }}</span>
+                                <a href="{{ path('app_cart_add', {id: product.object.id}) }}" class="btn btn-sm btn-outline-secondary">+</a>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <strong>{{ (product.qty * product.object.pricewt)|price }}</strong>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <strong>{{ product.object.name }}</strong>
-                            <span class="d-block small"> {{ product.object.pricewt|price }}</span>
-                        </div>
-                        <div class="col-md-2 text-right">
-                            <a href="{{ path('app_cart_decrease',{id :product.object.id}) }}"> - </a><span
-                                class="badge text-bg-secondary"> {{ product.qty }}</span><a
-                                href="{{ path('app_cart_add',{id :product.object.id}) }}"> + </a>
+                        <hr>
+                    {% endfor %}
 
-                        </div>
-                        <div class="col-md-2">
-                            <strong> {{ (product.qty * product.object.pricewt)|price }}</strong>
-                        </div>
-                        <div class="col-md-4"></div>
+                    <a href="{{ path('app_cart_remove') }}" class="btn btn-outline-danger btn-sm mt-2" onclick="return confirm('Vider le panier ?')">
+                        🗑️ Vider le panier
+                    </a>
+                </div>
 
+                <div class="col-md-4">
+                    <div class="bg-light p-3 rounded-3">
+                        <h5>Récapitulatif</h5>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold">Total produit</span>
+                            <span>{{ fullCartQuantity }}</span>
+                        </div>
+
+                        {# Show coupon discount if applied #}
+                        {% if coupon is defined and coupon %}
+                            <div class="d-flex justify-content-between mt-2 text-success">
+                                <span class="fw-bold">Réduction ({{ coupon.code }})</span>
+                                <span>-{{ couponDiscount|default(0)|price }}</span>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between mt-2">
+                            <span class="fw-bold">Prix Total T.T.C</span>
+                            <span>{{ totalWithDiscount|default(totalWt)|price }}</span>
+                        </div>
+
+                        {# Check if any item is out of stock #}
+                        {% set hasOutOfStock = false %}
+                        {% for product in cart %}
+                            {% if product.object.stock is defined and product.object.stock == 0 %}
+                                {% set hasOutOfStock = true %}
+                            {% endif %}
+                        {% endfor %}
+
+                        <div class="mt-3">
+                            {% if hasOutOfStock %}
+                                <button class="btn btn-secondary w-100" disabled>
+                                    ❌ Produit(s) indisponible(s)
+                                </button>
+                                <small class="text-muted d-block mt-2 text-center">
+                                    Retirez les produits en rupture de stock
+                                </small>
+                            {% else %}
+                                <a href="{{ path('app_order') }}" class="btn btn-success w-100">
+                                    Commander
+                                </a>
+                            {% endif %}
+                        </div>
                     </div>
-                {% endfor %}
 
+                    {# ===== COUPON SECTION ===== #}
+                    <div class="bg-light p-3 mt-3 rounded-3">
+                        <h5>Code promo</h5>
 
-                <a href="{{ path('app_cart_remove') }}" class="small d-block mt-3">Vider le panier</a>
-            </div>
-
-
-            <div class="col-md-4">
-                <div class="bg-light p-3">
-                    <div class="d-flex justify-content-between">
-                        <span class="fw-bold">Total produit</span>
-                        <span>{{ fullCartQuantity }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between mt-2">
-                        <span class="fw-bold">Prix Total T.T.C</span>
-                        <span>{{ totalWt|price }}</span>
-                    </div>
-                    <div class="mt-3">
-                        <a href="{{ path('app_order') }}" class="btn btn-success w-100">Commander</a>
+                        {% if coupon is defined and coupon %}
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-success">{{ coupon.code }}</span>
+                                    <small class="d-block text-muted">{{ coupon.description ?? '' }}</small>
+                                </div>
+                                <div>
+                                    <span class="text-success">-{{ couponDiscount|default(0)|price }}</span>
+                                    <a href="{{ path('app_coupon_remove') }}" class="btn btn-sm btn-outline-danger ms-2" onclick="return confirm('Retirer le code promo ?')">
+                                        ✕
+                                    </a>
+                                </div>
+                            </div>
+                        {% else %}
+                            <form action="{{ path('app_coupon_apply') }}" method="POST">
+                                <div class="input-group">
+                                    <input type="text" name="coupon_code" class="form-control" placeholder="Entrez votre code promo" required>
+                                    <button type="submit" class="btn btn-outline-primary">Appliquer</button>
+                                </div>
+                            </form>
+                        {% endif %}
                     </div>
                 </div>
             </div>
-        </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i data-feather="shopping-cart" style="width: 80px; height: 80px; color: #dee2e6;"></i>
+                <h3 class="mt-3">Votre panier est vide</h3>
+                <p class="text-muted">Découvrez nos produits et faites votre sélection.</p>
+                <a href="{{ path('app_home') }}" class="btn btn-primary">Découvrir nos produits</a>
+            </div>
+        {% endif %}
     </div>
+{% endblock %}
 
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        feather.replace();
+    </script>
 {% endblock %}

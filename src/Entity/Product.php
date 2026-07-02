@@ -46,9 +46,16 @@ class Product
     #[ORM\ManyToMany(targetEntity: User::class, mappedBy: 'wishlistes')]
     private Collection $users;
 
+    /**
+     * @var Collection<int, Review>
+     */
+    #[ORM\OneToMany(targetEntity: Review::class, mappedBy: 'product', orphanRemoval: true)]
+    private Collection $reviews;
+
     public function __construct()
     {
         $this->users = new ArrayCollection();
+        $this->reviews = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -182,5 +189,91 @@ return $this->price*$coef;
         }
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, Review>
+     */
+    public function getReviews(): Collection
+    {
+        return $this->reviews;
+    }
+
+    public function addReview(Review $review): static
+    {
+        if (!$this->reviews->contains($review)) {
+            $this->reviews->add($review);
+            $review->setProduct($this);
+        }
+
+        return $this;
+    }
+
+    public function removeReview(Review $review): static
+    {
+        if ($this->reviews->removeElement($review)) {
+            // set the owning side to null (unless already changed)
+            if ($review->getProduct() === $this) {
+                $review->setProduct(null);
+            }
+        }
+
+        return $this;
+    }
+    public function getAverageRating(): float
+    {
+        if ($this->reviews->count() === 0) {
+            return 0;
+        }
+
+        $total = 0;
+        foreach ($this->reviews as $review) {
+            $total += $review->getRating();
+        }
+        return round($total / $this->reviews->count(), 1);
+    }
+
+    public function getReviewCount(): int
+    {
+        return $this->reviews->count();
+    }
+    #[ORM\Column]
+    private ?int $stock = null;
+
+    public function getStock(): ?int
+    {
+        return $this->stock;
+    }
+
+    public function setStock(int $stock): self
+    {
+        $this->stock = $stock;
+        return $this;
+    }
+
+    public function isInStock(): bool
+    {
+        return $this->stock > 0;
+    }
+
+    public function isLowStock(): bool
+    {
+        return $this->stock > 0 && $this->stock <= 5;
+    }
+    public function getStockStatus(): string
+    {
+        if ($this->stock === null) {
+            return '⚠️ Inconnu';
+        }
+
+        if ($this->stock <= 0) {
+            return '❌ Rupture de stock';
+        }
+
+        if ($this->stock <= 5) {
+            return '⚠️ Stock limité';
+        }
+
+        return '✅ En stock';
     }
 }

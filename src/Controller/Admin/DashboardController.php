@@ -30,6 +30,7 @@ class DashboardController extends AbstractDashboardController
     public function configureMenuItems(): iterable
     {
         yield MenuItem::linkToDashboard('Dashboard', 'fa fa-home');
+        yield MenuItem::linkToRoute('📊 Stock Dashboard', 'fa fa-chart-bar', 'admin_stock_dashboard');
         //hdi diff ala 7 hna mknch LinkToCrud
 
         yield MenuItem::linkTo(UserCrudController::class,'Users', 'fa fa-user')->setAction('index');
@@ -40,6 +41,10 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(CarrierCrudController::class,'Transporteur', 'fa fa-list')->setAction('index');
 
         yield MenuItem::linkTo(OrderCrudController::class,'Commande', 'fa fa-list')->setAction('index');
+        yield MenuItem::linkTo(CouponCrudController::class,'Coupon', 'fa fa-list')->setAction('index');
+
+        // In DashboardController.php
+
         yield MenuItem::linkTo(HeaderCrudController::class,'Header', 'fa fa-list')->setAction('index');
 
     }

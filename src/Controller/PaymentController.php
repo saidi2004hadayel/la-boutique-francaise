@@ -94,7 +94,7 @@ final class PaymentController extends AbstractController
     {
 
 $order = $orderRepository ->findOneBy([
-    'stripe_session_id' => $stripe_session_id,
+    'stripeSessionId' => $stripe_session_id,
     'user' => $this->getUser()
 ]);
 if(!$order){

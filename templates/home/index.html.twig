@@ -1,104 +1,166 @@
 {% extends 'base.html.twig' %}
-{% block body %}
 
+{% block body %}
+    <!-- ===== CAROUSEL ===== -->
     <div id="myCarousel" class="carousel slide mb-6" data-bs-ride="carousel">
         <div class="carousel-indicators">
-            {% if headers |length >1 %}
-            {% for key,header in headers %}
-            <button type="button" data-bs-target="#myCarousel" data-bs-slide-to="{{ key }}"{%if key==0 %} class="active" aria-current="true" {% endif %} aria-label="{{ header.Title }}"></button>
-            {% endfor %}
+            {% if headers|length > 1 %}
+                {% for key, header in headers %}
+                    <button type="button" data-bs-target="#myCarousel" data-bs-slide-to="{{ key }}"{% if key == 0 %} class="active" aria-current="true"{% endif %} aria-label="{{ header.Title }}"></button>
+                {% endfor %}
             {% endif %}
         </div>
         <div class="carousel-inner">
-            {% for key,header in headers %}
-
-            <div class="carousel-item {%if key==0 %} active {% endif %}">
-                <img src ="/uploads/{{ header.illustration }}" class="bd-placeholder-img" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice" focusable="false"><rect width="100%" height="100%" fill="var(--bs-secondary-color)"/></svg>
-                <div class="container">
-                    <div class="carousel-caption text-start">
-                        <h1>{{ header.Title }}</h1>
-                        <p class="opacity-75">{{ header.content }}</p>
-                        <p><a class="btn btn-lg btn-primary" href="{{ header.buttonLink }}">{{ header.buttonTitle }}</a></p>
+            {% for key, header in headers %}
+                <div class="carousel-item {% if key == 0 %}active{% endif %}">
+                    <img src="/uploads/{{ header.illustration }}" class="d-block w-100" alt="{{ header.Title }}">
+                    <div class="container">
+                        <div class="carousel-caption">
+                            <h1>{{ header.Title }}</h1>
+                            <p class="opacity-75">{{ header.content }}</p>
+                            <p><a class="btn btn-lg btn-primary" href="{{ header.buttonLink }}">{{ header.buttonTitle }}</a></p>
+                        </div>
                     </div>
                 </div>
-            </div>
             {% endfor %}
-
         </div>
-        {% if headers |length >1 %}
-        <button class="carousel-control-prev" type="button" data-bs-target="#myCarousel" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Previous</span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#myCarousel" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Next</span>
-        </button>
+        {% if headers|length > 1 %}
+            <button class="carousel-control-prev" type="button" data-bs-target="#myCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#myCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Next</span>
+            </button>
         {% endif %}
     </div>
 
+    <!-- ===== PRODUCTS SECTION WITH BURGUNDY BACKGROUND ===== -->
+    <div style="background: #800020; padding: 60px 0;">
+        <div class="container">
+            <div class="section-title-wrapper text-center">
+                <h2 style="color: white;">✨ Nos Produits</h2>
+                <div style="width: 80px; height: 4px; background: white; border-radius: 2px; margin: 10px auto 0;"></div>
+                <p style="color: white; opacity: 0.9; margin-top: 15px;">Découvrez notre sélection de produits 100% Made in France</p>
+            </div>
 
-    <!-- Marketing messaging and featurettes
-    ================================================== -->
-    <!-- Wrap the rest of the page in another container to center all the content. -->
+            <div class="row g-4">
+                {% for product in productsInHomePage %}
+                    <div class="col-lg-4">
+                        <div class="product-card-home position-relative">
+                            <div class="image-wrapper">
+                                <img src="/uploads/{{ product.illustration }}" alt="{{ product.name }}">
+                            </div>
+                            <div class="product-name">{{ product.name }}</div>
+                            <div class="product-desc">{{ product.description|raw }}</div>
+                            <a class="btn btn-discover" href="{{ path('app_product', {slug: product.slug}) }}">
+                                Découvrir →
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
 
-    <div class="container marketing">
+    <!-- ===== REVIEWS ===== -->
+    {% if recentReviews|length > 0 %}
+        <div class="container">
+            <div class="reviews-section">
+                <div class="text-center">
+                    <h2 class="section-title">💬 Ce que nos clients disent</h2>
+                    <p class="section-subtitle">Des avis authentiques de nos clients satisfaits</p>
+                </div>
 
-        <!-- Three columns of text below the carousel -->
-        <div class="row">
-            {% for product in productsInHomePage %}
+                <div class="row g-4 mt-2">
+                    {% for review in recentReviews %}
+                        <div class="col-md-4">
+                            <div class="review-card p-4">
+                                <div class="stars text-warning">
+                                    {% for i in 1..5 %}
+                                        {% if i <= review.rating %}
+                                            <span>⭐</span>
+                                        {% else %}
+                                            <span style="color: #dee2e6;">☆</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <p class="review-text mt-2">"{{ review.comment|default('Aucun commentaire') }}"</p>
+                                <a href="{{ path('app_product', {slug: review.product.slug}) }}" class="text-decoration-none fw-bold small d-block mb-2">
+                                    {{ review.product.name }}
+                                </a>
+                                <div class="review-user">
+                                    <div class="avatar">{{ review.user.firstname|first|upper }}</div>
+                                    <div>
+                                        <div class="fw-bold small">{{ review.user.firstname }}</div>
+                                        <small class="text-muted">{{ review.createdAt|date('d/m/Y') }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
 
-            <div class="col-lg-4">
-                <img src="/uploads/{{ product.illustration }}" class="img-fluid">
-                <h2 class="fw-normal mt-2">{{ product.name }}</h2>
-                <div style ="font-size: 14px;" >{{ product.description|raw }}</div>
-                <p><a class="btn btn-secondary mt-2" href="{{ path('app_product',{slug : product.slug}) }}">Decouvrir</a></p>
-            </div><!-- /.col-lg-4 -->
-{% endfor %}
-        </div><!-- /.row -->
-
-
-        <!-- START THE FEATURETTES -->
-
+    <!-- ===== FEATURETTES ===== -->
+    <div class="container featurette-section">
         <hr class="featurette-divider">
 
-        <div class="row featurette">
+        <div class="row featurette align-items-center">
             <div class="col-md-7">
-                <h2 class="featurette-heading fw-normal lh-1">First featurette heading. <span class="text-body-secondary">It’ll blow your mind.</span></h2>
-                <p class="lead">Some great placeholder content for the first featurette here. Imagine some exciting prose here.</p>
+                <h2 class="featurette-heading">Qualité Française. <span class="text-body-secondary">100% Made in France.</span></h2>
+                <p class="lead">Tous nos produits sont fabriqués en France avec des matériaux de qualité et un savoir-faire artisanal exceptionnel.</p>
             </div>
             <div class="col-md-5">
-                <svg class="bd-placeholder-img bd-placeholder-img-lg featurette-image img-fluid mx-auto" width="500" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Placeholder: 500x500" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Placeholder</title><rect width="100%" height="100%" fill="var(--bs-secondary-bg)"/><text x="50%" y="50%" fill="var(--bs-secondary-color)" dy=".3em">500x500</text></svg>
+                <div class="featurette-img">
+                    <svg class="bd-placeholder-img bd-placeholder-img-lg featurette-image img-fluid mx-auto" width="500" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Placeholder: 500x500" preserveAspectRatio="xMidYMid slice" focusable="false">
+                        <title>Made in France</title>
+                        <rect width="100%" height="100%" fill="var(--bs-secondary-bg)"/>
+                        <text x="50%" y="50%" fill="var(--bs-secondary-color)" dy=".3em" font-size="40" text-anchor="middle">🇫🇷</text>
+                    </svg>
+                </div>
             </div>
         </div>
 
         <hr class="featurette-divider">
 
-        <div class="row featurette">
+        <div class="row featurette align-items-center">
             <div class="col-md-7 order-md-2">
-                <h2 class="featurette-heading fw-normal lh-1">Oh yeah, it’s that good. <span class="text-body-secondary">See for yourself.</span></h2>
-                <p class="lead">Another featurette? Of course. More placeholder content here to give you an idea of how this layout would work with some actual real-world content in place.</p>
+                <h2 class="featurette-heading">Livraison Rapide. <span class="text-body-secondary">Partout en France.</span></h2>
+                <p class="lead">Profitez d'une livraison rapide et fiable dans toute la France. Suivez votre commande en temps réel.</p>
             </div>
             <div class="col-md-5 order-md-1">
-                <svg class="bd-placeholder-img bd-placeholder-img-lg featurette-image img-fluid mx-auto" width="500" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Placeholder: 500x500" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Placeholder</title><rect width="100%" height="100%" fill="var(--bs-secondary-bg)"/><text x="50%" y="50%" fill="var(--bs-secondary-color)" dy=".3em">500x500</text></svg>
+                <div class="featurette-img">
+                    <svg class="bd-placeholder-img bd-placeholder-img-lg featurette-image img-fluid mx-auto" width="500" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Placeholder: 500x500" preserveAspectRatio="xMidYMid slice" focusable="false">
+                        <title>Livraison</title>
+                        <rect width="100%" height="100%" fill="var(--bs-secondary-bg)"/>
+                        <text x="50%" y="50%" fill="var(--bs-secondary-color)" dy=".3em" font-size="40" text-anchor="middle">📦</text>
+                    </svg>
+                </div>
             </div>
         </div>
 
         <hr class="featurette-divider">
 
-        <div class="row featurette">
+        <div class="row featurette align-items-center">
             <div class="col-md-7">
-                <h2 class="featurette-heading fw-normal lh-1">And lastly, this one. <span class="text-body-secondary">Checkmate.</span></h2>
-                <p class="lead">And yes, this is the last block of representative placeholder content. Again, not really intended to be actually read, simply here to give you a better view of what this would look like with some actual content. Your content.</p>
+                <h2 class="featurette-heading">Service Client. <span class="text-body-secondary">À votre écoute.</span></h2>
+                <p class="lead">Notre équipe est là pour vous accompagner et répondre à toutes vos questions. Satisfaction garantie.</p>
             </div>
             <div class="col-md-5">
-                <svg class="bd-placeholder-img bd-placeholder-img-lg featurette-image img-fluid mx-auto" width="500" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Placeholder: 500x500" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Placeholder</title><rect width="100%" height="100%" fill="var(--bs-secondary-bg)"/><text x="50%" y="50%" fill="var(--bs-secondary-color)" dy=".3em">500x500</text></svg>
+                <div class="featurette-img">
+                    <svg class="bd-placeholder-img bd-placeholder-img-lg featurette-image img-fluid mx-auto" width="500" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Placeholder: 500x500" preserveAspectRatio="xMidYMid slice" focusable="false">
+                        <title>Service Client</title>
+                        <rect width="100%" height="100%" fill="var(--bs-secondary-bg)"/>
+                        <text x="50%" y="50%" fill="var(--bs-secondary-color)" dy=".3em" font-size="40" text-anchor="middle">💬</text>
+                    </svg>
+                </div>
             </div>
         </div>
 
-        <hr class="featurette-divider">
-
-        <!-- /END THE FEATURETTES -->
-
-    </div><!-- /.container -->
+        <hr class="featurette-divider>
+    </div>
 {% endblock %}

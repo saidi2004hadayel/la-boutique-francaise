@@ -1,20 +1,51 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarteController!{% endblock %}
+{% block title %}Choix de livraison{% endblock %}
 
 {% block body %}
+    <div class="container my-5">
+        <h1>Choix de livraison</h1>
 
-    <div class="container my-5 small-container">
-    <h1>Ma commande </h1>
+        <div class="row">
+            <div class="col-md-8">
+                {{ form_start(deliveryForm) }}
+                <div class="bg-light p-3">
+                    <h5>Adresse de livraison</h5>
+                    {{ form_row(deliveryForm.adresses) }}
+                </div>
 
-        {{ form_start(deliveryForm) }}
+                <div class="bg-light p-3 my-3">
+                    <h5>Transporteur</h5>
+                    {{ form_row(deliveryForm.carriers) }}
+                </div>
 
-        {{ form_row(deliveryForm.adresses) }}
-        <a href="{{ path('app_account_address_form') }}" class="small">Ajouter une nouvelle adresse de livraison </a>
-        <hr/>
-        {{ form_row(deliveryForm.carriers) }}
-        {{ form_end(deliveryForm) }}
+                <button type="submit" class="btn btn-success">Continuer vers le récapitulatif</button>
+                {{ form_end(deliveryForm) }}
+            </div>
 
+            <div class="col-md-4">
+                <div class="bg-light p-3 rounded-3">
+                    <h5>Récapitulatif de votre commande</h5>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">Total produit</span>
+                        <span>{{ fullCartQuantity }}</span>
+                    </div>
+
+                    {# Show coupon discount if applied #}
+                    {% if coupon is defined and coupon %}
+                        <div class="d-flex justify-content-between mt-2 text-success">
+                            <span class="fw-bold">Réduction ({{ coupon.code }})</span>
+                            <span>-{{ couponDiscount|default(0)|price }}</span>
+                        </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between mt-2">
+                        <span class="fw-bold">Prix Total T.T.C</span>
+                        <span>{{ totalWithDiscount|default(totalWt)|price }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-
 {% endblock %}

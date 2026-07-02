@@ -1,22 +1,52 @@
 
-<ul class="nav flex-column bg-light">
 
-    <li class="nav-item">
-        <a class="nav-link" href="{{ path('app_account') }}" >Mes commandes</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="{{ path('app_account_addresses') }}" >Mes adresses</a>
-    </li>
+{% block body %}
+    <div class="container my-5">
+        <h1>Mon compte</h1>
 
-    <li class="nav-item">
-        <a class="nav-link" href="{{ path('app_account_wishlist') }}" >Ma liste de souhait</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="{{ path('app_account_modify_pwd') }}" >Modifer mon mot de passe </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" href="{{ path('app_logout') }}" >Me deconnecter </a>
-    </li>
+        <div class="row">
+            {# Sidebar Menu #}
+            <div class="col-md-3">
+                <ul class="nav flex-column bg-light p-3 rounded-3">
+                    <li class="nav-item">
+                        <a class="nav-link {% if app.request.get('_route') == 'app_account' %}active fw-bold text-primary{% endif %}" href="{{ path('app_account') }}">
+                            📦 Mes commandes
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if app.request.get('_route') == 'app_account_addresses' %}active fw-bold text-primary{% endif %}" href="{{ path('app_account_addresses') }}">
+                            📍 Mes adresses
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if app.request.get('_route') == 'app_account_wishlist' %}active fw-bold text-primary{% endif %}" href="{{ path('app_account_wishlist') }}">
+                            ❤️ Ma liste de souhait
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if app.request.get('_route') == 'app_account_modify_pwd' %}active fw-bold text-primary{% endif %}" href="{{ path('app_account_modify_pwd') }}">
+                            🔑 Modifier mon mot de passe
+                        </a>
+                    </li>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('admin') }}">
+                                ⚙️ Administration
+                            </a>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link text-danger" href="{{ path('app_logout') }}">
+                            🚪 Me déconnecter
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
-
-</ul>
+            {# Main Content - This block will be replaced by child templates #}
+            <div class="col-md-9">
+                {% block account_content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

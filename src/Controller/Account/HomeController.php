@@ -12,10 +12,11 @@ final class HomeController extends AbstractController
     #[Route('/compte', name: 'app_account')]
     public function index(OrderRepository $orderRepository): Response
     {
-        $orders = $orderRepository->findBy([
-            'user' => $this->getUser(),
-            'state' => 1
-        ]);
+        // Show ALL orders (no state filter), newest first
+        $orders = $orderRepository->findBy(
+            ['user' => $this->getUser()],
+            ['id' => 'DESC'] // Newest first
+        );
 
         return $this->render('account/index.html.twig', [
             'orders' => $orders
