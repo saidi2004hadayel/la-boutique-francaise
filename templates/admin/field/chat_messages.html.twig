@@ -1,0 +1,120 @@
+{# Get the actual conversation from the DTO #}
+{% set conversation = entity.instance %}
+
+<div style="max-height: 500px; overflow-y: auto; padding: 10px; background: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6; margin-bottom: 15px;">
+    {% if conversation.messages is not empty %}
+        {% for message in conversation.messages %}
+            {% set isAdmin = 'ROLE_ADMIN' in message.user.roles %}
+            <div class="{% if isAdmin %}text-end{% else %}text-start{% endif %}" style="margin-bottom: 15px;">
+                <div style="display: inline-block; padding: 10px 15px; border-radius: 10px;
+                {% if isAdmin %}background: #007bff; color: white;{% else %}background: #e9ecef; color: black;{% endif %}
+                    max-width: 80%; word-wrap: break-word;">
+                    <div><strong>{% if isAdmin %}👨‍💼 Admin{% else %}{{ message.user.email }}{% endif %}</strong></div>
+                    <div style="margin-top: 5px;">{{ message.content|nl2br }}</div>
+                    <small style="font-size: 0.75rem; opacity: 0.7; display: block; margin-top: 5px;">
+                        {{ message.createdAt|date('d/m/Y H:i') }}
+                        {% if message.isRead %}
+                            <span style="color: #28a745;">✅ Read</span>
+                        {% else %}
+                            <span style="color: #ffc107;">⏳ Unread</span>
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center text-muted" style="padding: 30px;">
+            <i class="fa fa-comment-slash fa-3x mb-3"></i>
+            <p>No messages in this conversation yet.</p>
+        </div>
+    {% endif %}
+</div>
+
+{# Reply Form - Only show if conversation is active #}
+{% if conversation.status != 'closed' %}
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6;">
+        <h6>💬 Reply to Customer</h6>
+        <form id="admin-reply-form" data-conversation-id="{{ conversation.id }}">
+            <div class="mb-2">
+                <textarea id="admin-reply-message" class="form-control" rows="3" placeholder="Type your reply here..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa fa-paper-plane"></i> Send Reply
+            </button>
+            <span id="reply-status" style="margin-left: 10px;"></span>
+        </form>
+    </div>
+{% else %}
+    <div class="alert alert-secondary">
+        <i class="fa fa-lock"></i> This conversation is closed. Reopen it to reply.
+    </div>
+{% endif %}
+
+<style>
+    .text-end {
+        text-align: right !important;
+    }
+    .text-start {
+        text-align: left !important;
+    }
+    #admin-reply-form textarea {
+        resize: vertical;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const replyForm = document.getElementById('admin-reply-form');
+        if (!replyForm) return;
+
+        const messageInput = document.getElementById('admin-reply-message');
+        const statusSpan = document.getElementById('reply-status');
+        const conversationId = replyForm.dataset.conversationId;
+
+        replyForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const content = messageInput.value.trim();
+            if (!content) {
+                statusSpan.innerHTML = '<span class="text-warning">Please enter a message.</span>';
+                return;
+            }
+
+            // Disable button and show loading
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Sending...';
+            statusSpan.innerHTML = '<span class="text-info">Sending...</span>';
+
+            try {
+                const response = await fetch('/chat/' + conversationId + '/message', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'content=' + encodeURIComponent(content)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    statusSpan.innerHTML = '<span class="text-success">✅ Message sent successfully!</span>';
+                    messageInput.value = '';
+
+                    // Reload the page after 1 second to show the new message
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    statusSpan.innerHTML = '<span class="text-danger">❌ Error: ' + (data.error || 'Unknown error') + '</span>';
+                }
+            } catch (error) {
+                console.error('Error sending message:', error);
+                statusSpan.innerHTML = '<span class="text-danger">❌ Error sending message. Please try again.</span>';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa fa-paper-plane"></i> Send Reply';
+            }
+        });
+    });
+</script>

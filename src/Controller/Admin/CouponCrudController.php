@@ -10,6 +10,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 
 class CouponCrudController extends AbstractCrudController
@@ -26,30 +27,35 @@ class CouponCrudController extends AbstractCrudController
             TextField::new('code')
                 ->setLabel('Code promo')
                 ->setHelp('Le code que l\'utilisateur doit saisir'),
-            ChoiceField::new('discountType')
-                ->setLabel('Type de réduction')
+            ChoiceField::new('type')  // Changed from 'discountType'
+            ->setLabel('Type de réduction')
                 ->setChoices([
                     'Pourcentage (%)' => 'percentage',
                     'Montant fixe (€)' => 'fixed',
                 ]),
-            NumberField::new('discountValue')
-                ->setLabel('Valeur de la réduction'),
+            NumberField::new('value')  // Changed from 'discountValue'
+            ->setLabel('Valeur de la réduction')
+                ->setHelp('Pourcentage ou montant fixe selon le type'),
             NumberField::new('minPurchase')
-                ->setLabel('Achat minimum')
-                ->setHelp('Montant minimum pour utiliser ce code'),
+                ->setLabel('Achat minimum (€)')
+                ->setHelp('Montant minimum pour utiliser ce code')
+                ->setRequired(false),
             IntegerField::new('maxUses')
                 ->setLabel('Utilisations max')
-                ->setHelp('Nombre maximum d\'utilisations'),
+                ->setHelp('Nombre maximum d\'utilisations')
+                ->setRequired(false),
             IntegerField::new('usedCount')
                 ->setLabel('Utilisations')
                 ->onlyOnIndex(),
-            DateTimeField::new('expiresAt')
-                ->setLabel('Date d\'expiration'),
+            DateTimeField::new('expirationDate')  // Changed from 'expiresAt'
+            ->setLabel('Date d\'expiration')
+                ->setRequired(false),
             BooleanField::new('isActive')
                 ->setLabel('Actif'),
-            DateTimeField::new('createdAt')
-                ->setLabel('Créé le')
-                ->onlyOnIndex(),
+            TextareaField::new('description')  // Added description field
+            ->setLabel('Description')
+                ->setRequired(false)
+                ->hideOnIndex(),
         ];
     }
 }

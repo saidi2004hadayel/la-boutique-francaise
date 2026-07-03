@@ -1,26 +1,35 @@
 <?php
+
 namespace App\Twig;
 
 use App\Classe\Cart;
 use App\Repository\CategoryRepository;
-use App\Repository\ProductRepository;
+use App\Repository\ConversationRepository;
 use Twig\Extension\AbstractExtension;
 use Twig\Extension\GlobalsInterface;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 class AppExtensions extends AbstractExtension implements GlobalsInterface
 {
-    private $categoryRepository;
-    private $cart;
+    private CategoryRepository $categoryRepository;
+    private Cart $cart;
+    private ConversationRepository $conversationRepository;
+    private TokenStorageInterface $tokenStorage;
 
-    public function __construct(CategoryRepository $categoryRepository, Cart $cart)
-    {
+    public function __construct(
+        CategoryRepository $categoryRepository,
+        Cart $cart,
+        ConversationRepository $conversationRepository,
+        TokenStorageInterface $tokenStorage
+    ) {
         $this->categoryRepository = $categoryRepository;
         $this->cart = $cart;
+        $this->conversationRepository = $conversationRepository;
+        $this->tokenStorage = $tokenStorage;
     }
 
-    // ✅ FIXED: Added :array return type
     public function getFilters(): array
     {
         return [
@@ -28,25 +37,17 @@ class AppExtensions extends AbstractExtension implements GlobalsInterface
         ];
     }
 
-    // ✅ FIXED: Added :array return type
     public function getFunctions(): array
     {
         return [
             new TwigFunction('isNew', [$this, 'isNew']),
+            new TwigFunction('get_unread_messages', [$this, 'getUnreadMessages']),
         ];
     }
 
     public function formatPrice($number): string
     {
         return number_format($number, 2, ',', '.');
-    }
-
-    public function getGlobals(): array
-    {
-        return [
-            'allCategories' => $this->categoryRepository->findAll(),
-            'fullCartQuantity' => $this->cart->fullQuantity(),
-        ];
     }
 
     public function isNew($product): bool
@@ -59,5 +60,29 @@ class AppExtensions extends AbstractExtension implements GlobalsInterface
         $sevenDaysAgo = (new \DateTime())->modify('-7 days');
 
         return $product->getCreatedAt() > $sevenDaysAgo;
+    }
+
+    public function getUnreadMessages(): int
+    {
+        $token = $this->tokenStorage->getToken();
+        if (!$token) {
+            return 0;
+        }
+
+        $user = $token->getUser();
+        if (!$user) {
+            return 0;
+        }
+
+        return $this->conversationRepository->getUnreadCount($user);
+    }
+
+    public function getGlobals(): array
+    {
+        return [
+            'allCategories' => $this->categoryRepository->findAll(),
+            'fullCartQuantity' => $this->cart->fullQuantity(),
+            'unreadMessages' => $this->getUnreadMessages(), // Add this
+        ];
     }
 }

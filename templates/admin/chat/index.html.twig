@@ -1,0 +1,47 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Chat Support{% endblock %}
+
+{% block main %}
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <h3>Active Conversations ({{ activeConversations|length }})</h3>
+                {% for conversation in activeConversations %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5>{{ conversation.subject }}</h5>
+                            <p class="card-text">
+                                <strong>Customer:</strong> {{ conversation.user.email }}<br>
+                                <strong>Last message:</strong> {{ conversation.lastMessage ? conversation.lastMessage.content|slice(0, 50) : 'No messages' }}<br>
+                                <small>Updated: {{ conversation.updatedAt|date('Y-m-d H:i') }}</small>
+                            </p>
+                            <a href="{{ path('admin_chat_show', {id: conversation.id}) }}"
+                               class="btn btn-primary btn-sm">View</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-success">No active conversations</div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-6">
+                <h3>Closed Conversations</h3>
+                {% for conversation in closedConversations %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5>{{ conversation.subject }}</h5>
+                            <p class="card-text">
+                                <strong>Customer:</strong> {{ conversation.user.email }}
+                            </p>
+                            <a href="{{ path('admin_chat_show', {id: conversation.id}) }}"
+                               class="btn btn-secondary btn-sm">View</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">No closed conversations</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

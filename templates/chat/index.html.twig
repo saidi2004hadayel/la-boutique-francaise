@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My Conversations{% endblock %}
+
+{% block body %}
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="mb-4">My Conversations</h1>
+                <a href="{{ path('chat_new') }}" class="btn btn-primary mb-3">
+                    <i class="fas fa-plus"></i> New Conversation
+                </a>
+
+                {% if conversations|length > 0 %}
+                    <div class="list-group">
+                        {% for conversation in conversations %}
+                            <a href="{{ path('chat_show', {id: conversation.id}) }}"
+                               class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h5 class="mb-1">{{ conversation.subject }}</h5>
+                                    <small>{{ conversation.updatedAt|date('Y-m-d H:i') }}</small>
+                                </div>
+                                <p class="mb-1">
+                                    Status:
+                                    {% if conversation.status == 'active' %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Closed</span>
+                                    {% endif %}
+                                    {% set unread = conversation.getUnreadCount(app.user) %}
+                                    {% if unread > 0 %}
+                                        <span class="badge bg-danger">{{ unread }} unread</span>
+                                    {% endif %}
+                                </p>
+                                <small>
+                                    Last message: {{ conversation.lastMessage ? conversation.lastMessage.content|slice(0, 50) : 'No messages' }}
+                                </small>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        You don't have any conversations yet.
+                        <a href="{{ path('chat_new') }}">Start a new conversation</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
