@@ -5,6 +5,7 @@ namespace App\Twig;
 use App\Classe\Cart;
 use App\Repository\CategoryRepository;
 use App\Repository\ConversationRepository;
+use App\Service\CustomerSegmentationService;
 use Twig\Extension\AbstractExtension;
 use Twig\Extension\GlobalsInterface;
 use Twig\TwigFilter;
@@ -17,17 +18,20 @@ class AppExtensions extends AbstractExtension implements GlobalsInterface
     private Cart $cart;
     private ConversationRepository $conversationRepository;
     private TokenStorageInterface $tokenStorage;
+    private CustomerSegmentationService $segmentationService;
 
     public function __construct(
         CategoryRepository $categoryRepository,
         Cart $cart,
         ConversationRepository $conversationRepository,
-        TokenStorageInterface $tokenStorage
+        TokenStorageInterface $tokenStorage,
+        CustomerSegmentationService $segmentationService
     ) {
         $this->categoryRepository = $categoryRepository;
         $this->cart = $cart;
         $this->conversationRepository = $conversationRepository;
         $this->tokenStorage = $tokenStorage;
+        $this->segmentationService = $segmentationService;
     }
 
     public function getFilters(): array
@@ -42,6 +46,8 @@ class AppExtensions extends AbstractExtension implements GlobalsInterface
         return [
             new TwigFunction('isNew', [$this, 'isNew']),
             new TwigFunction('get_unread_messages', [$this, 'getUnreadMessages']),
+            new TwigFunction('get_user_segment', [$this, 'getUserSegment']),
+            new TwigFunction('get_segment_content', [$this, 'getSegmentContent']),
         ];
     }
 
@@ -82,7 +88,20 @@ class AppExtensions extends AbstractExtension implements GlobalsInterface
         return [
             'allCategories' => $this->categoryRepository->findAll(),
             'fullCartQuantity' => $this->cart->fullQuantity(),
-            'unreadMessages' => $this->getUnreadMessages(), // Add this
+            'unreadMessages' => $this->getUnreadMessages(),
         ];
+    }
+
+    public function getUserSegment($user): string
+    {
+        if (!$user) {
+            return 'occasional';
+        }
+        return $this->segmentationService->getUserSegment($user);
+    }
+
+    public function getSegmentContent(string $segment): array
+    {
+        return $this->segmentationService->getSegmentContent($segment);
     }
 }

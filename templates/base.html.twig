@@ -10,6 +10,10 @@
     <link href="{{ asset('assets/css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/css/carousel.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/css/custom.css') }}" rel="stylesheet">
+
+    {# Add Font Awesome for icons #}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
     <script src="https://unpkg.com/feather-icons"></script>
 </head>
 <body>
@@ -58,6 +62,17 @@
                             <i data-feather="user"></i>
                             <span class="d-none d-md-inline small">{{ app.user.firstname }}</span>
                         </a>
+
+                        {# ===== SEGMENT BADGE - ADD THIS ===== #}
+                        {% set segment = get_user_segment(app.user) %}
+                        {% set segmentContent = get_segment_content(segment) %}
+                        <span class="badge bg-{{ segmentContent.color }} text-white">
+                            {{ segmentContent.badge }}
+                            {% if segmentContent.discount %}
+                                <i class="fas fa-tag"></i> -{{ segmentContent.discount }}%
+                            {% endif %}
+                        </span>
+
                         <a href="{{ path('app_account_wishlist') }}" class="text-white text-decoration-none">
                             <i data-feather="heart"></i>
                         </a>
@@ -66,17 +81,19 @@
                             <i data-feather="user"></i>
                         </a>
                     {% endif %}
-                    <!-- CHAT ICON - Using Feather Icons -->
+
+                    <!-- CHAT ICON -->
                     {% if app.user %}
                         <a href="{{ path('chat_index') }}" class="text-white text-decoration-none position-relative">
-                            <i data-feather="message-circle"></i>  <!-- Changed from fa-comment-dots -->
+                            <i data-feather="message-circle"></i>
                             {% if unreadMessages > 0 %}
                                 <span class="badge bg-danger rounded-pill position-absolute top-0 start-100 translate-middle" style="font-size: 10px;">
-                {{ unreadMessages }}
-            </span>
+                                    {{ unreadMessages }}
+                                </span>
                             {% endif %}
                         </a>
                     {% endif %}
+
                     <a href="{{ path('app_carte') }}" class="text-white text-decoration-none position-relative">
                         <i data-feather="shopping-cart"></i>
                         <span class="badge bg-light text-dark rounded-pill position-absolute top-0 start-100 translate-middle" style="font-size: 10px;">

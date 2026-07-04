@@ -1,0 +1,116 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Customer Segmentation Dashboard{% endblock %}
+
+{% block body %}
+    <div class="container-fluid mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>📊 Customer Segmentation Dashboard</h1>
+            <a href="{{ path('admin') }}" class="btn btn-secondary">
+                ← Back to Admin
+            </a>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary">
+                    <div class="card-body">
+                        <h5 class="card-title">Total Customers</h5>
+                        <p class="card-text display-4">{{ totalCustomers }}</p>
+                        <small>Unique customers</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-warning">
+                    <div class="card-body">
+                        <h5 class="card-title">👑 VIP</h5>
+                        <p class="card-text display-4">{{ segmentStats.vip.count|default(0) }}</p>
+                        <small>€{{ segmentStats.vip.averageSpent|default(0)|number_format(2) }} avg</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success">
+                    <div class="card-body">
+                        <h5 class="card-title">🆕 New</h5>
+                        <p class="card-text display-4">{{ segmentStats.new.count|default(0) }}</p>
+                        <small>Last 30 days</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-danger">
+                    <div class="card-body">
+                        <h5 class="card-title">⚠️ At Risk</h5>
+                        <p class="card-text display-4">{{ segmentStats.atRisk.count|default(0) }}</p>
+                        <small>Need re-engagement</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- All Segments -->
+        <div class="row">
+            {% for name, users in segments %}
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">{{ name|capitalize }}</h5>
+                            <span class="badge bg-secondary">{{ users|length }}</span>
+                        </div>
+                        <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                            {% if users|length > 0 %}
+                                <table class="table table-sm">
+                                    <thead>
+                                    <tr>
+                                        <th>Customer</th>
+                                        <th>Orders</th>
+                                        <th>Total</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for data in users|slice(0, 5) %}
+                                        <tr>
+                                            <td>{{ data.user.email }}</td>
+                                            <td>
+                                                {% if data.orderCount is defined %}
+                                                    {{ data.orderCount }}
+                                                {% elseif data.totalOrders is defined %}
+                                                    {{ data.totalOrders }}
+                                                {% elseif data.recentOrders is defined %}
+                                                    {{ data.recentOrders }}
+                                                {% elseif data.orders is defined %}
+                                                    {{ data.orders }}
+                                                {% else %}
+                                                    0
+                                                {% endif %}
+                                            </td>
+                                            <td>€{{ (data.totalSpent ?? 0)|number_format(2) }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    {% if users|length > 5 %}
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted">
+                                                And {{ users|length - 5 }} more...
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                    </tbody>
+                                </table>
+                            {% else %}
+                                <p class="text-muted text-center">No customers in this segment</p>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer">
+                            <a href="{{ path('admin_segment_detail', {segment: name}) }}" class="btn btn-sm btn-primary">
+                                View All ({{ users|length }})
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

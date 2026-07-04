@@ -36,7 +36,11 @@ class DashboardController extends AbstractDashboardController
     public function configureMenuItems(): iterable
     {
         yield MenuItem::linkToDashboard('Dashboard', 'fa fa-home');
+        yield MenuItem::section('📊 Analytics', 'fa fa-chart');
+
         yield MenuItem::linkToRoute('📊 Stock Dashboard', 'fa fa-chart-bar', 'admin_stock_dashboard');
+        yield MenuItem::linkToRoute('Customer Segmentation', 'fa fa-users', 'admin_segmentation');
+        yield MenuItem::section('', 'fa fa-chart');
 
         // Users
         yield MenuItem::linkTo(UserCrudController::class, '👤 Users', 'fa fa-user')->setAction('index');
@@ -64,5 +68,14 @@ class DashboardController extends AbstractDashboardController
 
         yield MenuItem::linkTo(MessageCrudController::class, '📩 Messages', 'fa fa-envelope')
             ->setAction('index');
+
+
+
+        // In DashboardController.php - add this line with your other menu items
+
+
+
     }
+
+
 }
