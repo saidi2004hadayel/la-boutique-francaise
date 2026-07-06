@@ -1,5 +1,4 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
-
 # This file is the entry point to configure your own services.
 # Files in the packages/ subdirectory configure your dependencies.
 # See also https://symfony.com/doc/current/service_container/import.html
@@ -21,3 +20,11 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    # ===== MULTI-LANGUAGE SUPPORT =====
+    # Locale Listener - Handles language detection and switching
+    # Registered automatically via EventSubscriberInterface + getSubscribedEvents()
+    # (autoconfigure handles the tagging — no manual "tags:" needed here)
+    App\EventListener\LocaleListener:
+        arguments:
+            $defaultLocale: 'fr'

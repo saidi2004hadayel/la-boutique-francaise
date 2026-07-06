@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="fr" target-language="ar" datatype="plaintext" original="file.ext">
+    <header>
+      <tool tool-id="symfony" tool-name="Symfony"/>
+    </header>
+    <body>
+      <trans-unit id="oxqnqcL" resname="home">
+        <source>home</source>
+        <target>الرئيسية</target>
+      </trans-unit>
+      <trans-unit id="0vWafco" resname="search">
+        <source>search</source>
+        <target>بحث</target>
+      </trans-unit>
+      <trans-unit id="3ywqEHo" resname="login">
+        <source>login</source>
+        <target>تسجيل الدخول</target>
+      </trans-unit>
+      <trans-unit id="cCAZjUW" resname="register">
+        <source>register</source>
+        <target>تسجيل</target>
+      </trans-unit>
+      <trans-unit id="tirwQaw" resname="cgv">
+        <source>cgv</source>
+        <target>شروط البيع</target>
+      </trans-unit>
+      <trans-unit id="TWIL35b" resname="cgu">
+        <source>cgu</source>
+        <target>شروط الاستخدام</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

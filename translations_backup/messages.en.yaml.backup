@@ -1,0 +1,83 @@
+# Navigation
+home: 'Home'
+products: 'Products'
+cart: 'Cart'
+account: 'My Account'
+login: 'Login'
+register: 'Register'
+logout: 'Logout'
+search: 'Search'
+categories: 'Categories'
+
+# Cart
+your_cart: 'Your Cart'
+total: 'Total'
+checkout: 'Checkout'
+empty_cart: 'Your cart is empty'
+add_to_cart: 'Add to Cart'
+remove: 'Remove'
+continue_shopping: 'Continue Shopping'
+
+# Product
+price: 'Price'
+category: 'Category'
+description: 'Description'
+reviews: 'Reviews'
+add_review: 'Add Review'
+in_stock: 'In Stock'
+out_of_stock: 'Out of Stock'
+quantity: 'Quantity'
+
+# Order
+order_number: 'Order Number'
+order_date: 'Order Date'
+status: 'Status'
+payment: 'Payment'
+shipping: 'Shipping'
+order_confirmation: 'Order Confirmation'
+order_summary: 'Order Summary'
+delivery_address: 'Delivery Address'
+
+# User
+first_name: 'First Name'
+last_name: 'Last Name'
+email: 'Email'
+password: 'Password'
+confirm_password: 'Confirm Password'
+phone: 'Phone'
+address: 'Address'
+city: 'City'
+postal_code: 'Postal Code'
+country: 'Country'
+edit_profile: 'Edit Profile'
+change_password: 'Change Password'
+
+# Status
+pending: 'Pending'
+processing: 'Processing'
+shipped: 'Shipped'
+delivered: 'Delivered'
+cancelled: 'Cancelled'
+
+# Messages
+success: 'Success'
+error: 'Error'
+warning: 'Warning'
+info: 'Information'
+thank_you: 'Thank you for your order'
+order_placed: 'Your order has been placed successfully'
+order_sent: 'Your order has been sent'
+welcome: 'Welcome'
+all_rights_reserved: 'All rights reserved'
+
+# Footer
+cgv: 'Terms and Conditions'
+cgu: 'Terms of Use'
+privacy_policy: 'Privacy Policy'
+
+# Language switcher
+select_language: 'Select Language'
+french: 'French'
+english: 'English'
+arabic: 'Arabic'
+spanish: 'Spanish'

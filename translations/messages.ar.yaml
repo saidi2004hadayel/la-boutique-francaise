@@ -1,0 +1,115 @@
+# Navigation
+home: 'الرئيسية'
+products: 'المنتجات'
+cart: 'سلة التسوق'
+account: 'حسابي'
+login: 'تسجيل الدخول'
+register: 'تسجيل'
+logout: 'تسجيل الخروج'
+search: 'بحث'
+categories: 'التصنيفات'
+
+# Cart
+your_cart: 'سلة التسوق الخاصة بك'
+total: 'المجموع'
+checkout: 'إتمام الشراء'
+empty_cart: 'سلة التسوق فارغة'
+add_to_cart: 'أضف إلى السلة'
+remove: 'إزالة'
+continue_shopping: 'مواصلة التسوق'
+
+# Product
+price: 'السعر'
+category: 'التصنيف'
+description: 'الوصف'
+reviews: 'التقييمات'
+add_review: 'أضف تقييم'
+in_stock: 'متوفر'
+out_of_stock: 'غير متوفر'
+quantity: 'الكمية'
+
+# Order
+order_number: 'رقم الطلب'
+order_date: 'تاريخ الطلب'
+status: 'الحالة'
+payment: 'الدفع'
+shipping: 'الشحن'
+order_confirmation: 'تأكيد الطلب'
+order_summary: 'ملخص الطلب'
+delivery_address: 'عنوان التوصيل'
+
+# User
+first_name: 'الاسم الأول'
+last_name: 'الاسم الأخير'
+email: 'البريد الإلكتروني'
+password: 'كلمة المرور'
+confirm_password: 'تأكيد كلمة المرور'
+phone: 'الهاتف'
+address: 'العنوان'
+city: 'المدينة'
+postal_code: 'الرمز البريدي'
+country: 'الدولة'
+edit_profile: 'تعديل الملف الشخصي'
+change_password: 'تغيير كلمة المرور'
+
+# Status
+pending: 'قيد الانتظار'
+processing: 'قيد المعالجة'
+shipped: 'تم الشحن'
+delivered: 'تم التوصيل'
+cancelled: 'ملغي'
+
+# Messages
+success: 'نجاح'
+error: 'خطأ'
+warning: 'تحذير'
+info: 'معلومات'
+thank_you: 'شكراً لطلبك'
+order_placed: 'تم تقديم طلبك بنجاح'
+order_sent: 'تم إرسال طلبك'
+welcome: 'أهلاً بك'
+all_rights_reserved: 'جميع الحقوق محفوظة'
+
+# Footer
+cgv: 'شروط البيع'
+cgu: 'شروط الاستخدام'
+privacy_policy: 'سياسة الخصوصية'
+
+# Language switcher
+select_language: 'اختر اللغة'
+french: 'الفرنسية'
+english: 'الإنجليزية'
+arabic: 'العربية'
+spanish: 'الإسبانية'
+
+# Category translations
+Bijoux: 'مجوهرات'
+Sac: 'حقيبة'
+Cassquettes: 'قبعات'
+
+# Homepage translations
+our_products: '✨ منتجاتنا'
+latest_jewelry: 'أحدث مجوهراتنا'
+discover_products: 'اكتشف مجموعتنا من المنتجات المصنوعة 100% في فرنسا'
+what_clients_say: '💬 ماذا يقول عملاؤنا'
+authentic_reviews: 'آراء حقيقية من عملائنا الراضين'
+quality_french: 'جودة فرنسية. 100% صنع في فرنسا.'
+quality_description: 'جميع منتجاتنا مصنوعة في فرنسا بمواد عالية الجودة وحرفية استثنائية.'
+fast_delivery: 'توصيل سريع. في جميع أنحاء فرنسا.'
+fast_delivery_description: 'استمتع بتوصيل سريع وموثوق في جميع أنحاء فرنسا. تتبع طلبك في الوقت الفعلي.'
+customer_service: 'خدمة العملاء. في خدمتك.'
+customer_service_description: 'فريقنا هنا لمرافقتك والإجابة على جميع أسئلتك. رضا مضمون.'
+
+# Product translations
+"Sac noir": 'حقيبة سوداء'
+"Sac beige": 'حقيبة بيج'
+"Sac creme": 'حقيبة كريم'
+"bague": 'خاتم'
+"braclet": 'سوار'
+"cassquette noir": 'قبعة سوداء'
+"cassquette rouge": 'قبعة حمراء'
+"cassquette gris": 'قبعة رمادية'
+"boucles": 'أقراط'
+"bague homme": 'خاتم رجالي'
+
+    # Category page

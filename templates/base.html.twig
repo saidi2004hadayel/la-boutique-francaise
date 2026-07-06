@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-bs-theme="auto">
+<html lang="{{ app.request.locale }}" data-bs-theme="auto">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,9 +11,7 @@
     <link href="{{ asset('assets/css/carousel.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/css/custom.css') }}" rel="stylesheet">
 
-    {# Add Font Awesome for icons #}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
     <script src="https://unpkg.com/feather-icons"></script>
 </head>
 <body>
@@ -22,23 +20,18 @@
     <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
         <div class="container-fluid">
 
-            <!-- Logo -->
             <a class="navbar-brand" href="{{ path('app_home') }}">La Boutique Française</a>
 
-            <!-- Toggler (mobile) -->
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
-            <!-- Collapsible content -->
             <div class="collapse navbar-collapse" id="navbarCollapse">
 
-                <!-- LEFT SIDE: Categories + Search -->
                 <div class="d-flex align-items-center flex-wrap me-auto">
-                    <!-- Categories -->
                     <ul class="navbar-nav me-2">
                         <li class="nav-item">
-                            <a class="nav-link active" href="{{ path('app_home') }}">Accueil</a>
+                            <a class="nav-link active" href="{{ path('app_home') }}">{{ 'home'|trans }}</a>
                         </li>
                         {% for category in allCategories %}
                             <li class="nav-item">
@@ -47,15 +40,55 @@
                         {% endfor %}
                     </ul>
 
-                    <!-- Search -->
                     <form class="d-flex" action="{{ path('app_search') }}" method="get">
-                        <input class="form-control form-control-sm me-1" type="search" name="query" placeholder="Rechercher..." style="width: 150px;">
-                        <button class="btn btn-outline-light btn-sm" type="submit">🔍</button>
+                        <input class="form-control form-control-sm me-1" type="search" name="query" placeholder="{{ 'search'|trans }}" style="width: 150px;">
+                        <button class="btn btn-outline-light btn-sm" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
                     </form>
                 </div>
 
-                <!-- RIGHT SIDE: Icons -->
                 <div class="d-flex align-items-center gap-2">
+
+                    {# Language Switcher - Improved Design #}
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" id="languageDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-globe"></i>
+                            <span class="d-none d-sm-inline">
+                                {% if app.request.locale == 'fr' %}Français
+                                {% elseif app.request.locale == 'en' %}English
+                                {% elseif app.request.locale == 'ar' %}العربية
+                                {% elseif app.request.locale == 'es' %}Español
+                                {% else %}Français{% endif %}
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
+                            <li>
+                                <a href="?_locale=fr" class="dropdown-item {% if app.request.locale == 'fr' %}active{% endif %}">
+                                    <span class="me-2">🇫🇷</span> Français
+                                    {% if app.request.locale == 'fr' %}<span class="badge bg-success ms-2">✓</span>{% endif %}
+                                </a>
+                            </li>
+                            <li>
+                                <a href="?_locale=en" class="dropdown-item {% if app.request.locale == 'en' %}active{% endif %}">
+                                    <span class="me-2">🇬🇧</span> English
+                                    {% if app.request.locale == 'en' %}<span class="badge bg-success ms-2">✓</span>{% endif %}
+                                </a>
+                            </li>
+                            <li>
+                                <a href="?_locale=ar" class="dropdown-item {% if app.request.locale == 'ar' %}active{% endif %}">
+                                    <span class="me-2">🇸🇦</span> العربية
+                                    {% if app.request.locale == 'ar' %}<span class="badge bg-success ms-2">✓</span>{% endif %}
+                                </a>
+                            </li>
+                            <li>
+                                <a href="?_locale=es" class="dropdown-item {% if app.request.locale == 'es' %}active{% endif %}">
+                                    <span class="me-2">🇪🇸</span> Español
+                                    {% if app.request.locale == 'es' %}<span class="badge bg-success ms-2">✓</span>{% endif %}
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
 
                     {% if app.user %}
                         <a href="{{ path('app_account') }}" class="text-white text-decoration-none d-flex align-items-center gap-1">
@@ -63,7 +96,6 @@
                             <span class="d-none d-md-inline small">{{ app.user.firstname }}</span>
                         </a>
 
-                        {# ===== SEGMENT BADGE - ADD THIS ===== #}
                         {% set segment = get_user_segment(app.user) %}
                         {% set segmentContent = get_segment_content(segment) %}
                         <span class="badge bg-{{ segmentContent.color }} text-white">
@@ -82,7 +114,6 @@
                         </a>
                     {% endif %}
 
-                    <!-- CHAT ICON -->
                     {% if app.user %}
                         <a href="{{ path('chat_index') }}" class="text-white text-decoration-none position-relative">
                             <i data-feather="message-circle"></i>
@@ -113,7 +144,7 @@
         {% for label, messages in app.flashes %}
             {% for message in messages %}
                 <div class="alert mt-5 alert-{{ label }}">
-                    {{ message }}
+                    {{ message|trans }}
                 </div>
             {% endfor %}
         {% endfor %}
@@ -122,7 +153,10 @@
     {% block body %}{% endblock %}
 
     <footer class="container">
-        <p>&copy; 2017–2024 La Boutique Française <a href="#">CGV</a> &middot; <a href="#">CGU</a></p>
+        <p>&copy; 2017–2024 La Boutique Française
+            <a href="#">{{ 'cgv'|trans }}</a> &middot;
+            <a href="#">{{ 'cgu'|trans }}</a>
+        </p>
     </footer>
 </main>
 

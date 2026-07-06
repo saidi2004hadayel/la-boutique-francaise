@@ -1,0 +1,112 @@
+# Navigation
+home: 'Accueil'
+products: 'Produits'
+cart: 'Panier'
+account: 'Mon compte'
+login: 'Connexion'
+register: "S'inscrire"
+logout: 'Déconnexion'
+search: 'Rechercher'
+categories: 'Catégories'
+
+# Cart
+your_cart: 'Votre panier'
+total: 'Total'
+checkout: 'Valider la commande'
+empty_cart: 'Votre panier est vide'
+add_to_cart: 'Ajouter au panier'
+remove: 'Supprimer'
+continue_shopping: 'Continuer vos achats'
+
+# Product
+price: 'Prix'
+category: 'Catégorie'
+description: 'Description'
+reviews: 'Avis'
+add_review: 'Ajouter un avis'
+in_stock: 'En stock'
+out_of_stock: 'Rupture de stock'
+quantity: 'Quantité'
+
+# Order
+order_number: 'Numéro de commande'
+order_date: 'Date de commande'
+status: 'Statut'
+payment: 'Paiement'
+shipping: 'Livraison'
+order_confirmation: 'Confirmation de commande'
+order_summary: 'Résumé de la commande'
+delivery_address: 'Adresse de livraison'
+
+# User
+first_name: 'Prénom'
+last_name: 'Nom'
+email: 'Email'
+password: 'Mot de passe'
+confirm_password: 'Confirmer le mot de passe'
+phone: 'Téléphone'
+address: 'Adresse'
+city: 'Ville'
+postal_code: 'Code postal'
+country: 'Pays'
+edit_profile: 'Modifier le profil'
+change_password: 'Changer le mot de passe'
+
+# Status
+pending: 'En attente'
+processing: 'En cours'
+shipped: 'Expédié'
+delivered: 'Livré'
+cancelled: 'Annulé'
+
+# Messages
+success: 'Succès'
+error: 'Erreur'
+warning: 'Attention'
+info: 'Information'
+thank_you: 'Merci pour votre commande'
+order_placed: 'Votre commande a été placée avec succès'
+order_sent: 'Votre commande a été envoyée'
+welcome: 'Bienvenue'
+all_rights_reserved: 'Tous droits réservés'
+
+# Footer
+cgv: 'Conditions générales de vente'
+cgu: "Conditions générales d'utilisation"
+privacy_policy: 'Politique de confidentialité'
+
+# Language switcher
+select_language: 'Choisir la langue'
+french: 'Français'
+english: 'Anglais'
+arabic: 'Arabe'
+spanish: 'Espagnol'
+
+# Category translations
+Bijoux: 'Bijoux'
+Sac: 'Sac'
+Cassquettes: 'Cassquettes'
+
+# Homepage translations
+our_products: '✨ Nos Produits'
+latest_jewelry: 'Nos derniers bijoux'
+discover_products: 'Découvrez notre sélection de produits 100% Made in France'
+what_clients_say: '💬 Ce que nos clients disent'
+authentic_reviews: 'Des avis authentiques de nos clients satisfaits'
+quality_french: 'Qualité Française. 100% Made in France.'
+quality_description: 'Tous nos produits sont fabriqués en France avec des matériaux de qualité et un savoir-faire artisanal exceptionnel.'
+fast_delivery: 'Livraison Rapide. Partout en France.'
+fast_delivery_description: "Profitez d'une livraison rapide et fiable dans toute la France. Suivez votre commande en temps réel."
+customer_service: 'Service Client. À votre écoute.'
+customer_service_description: "Notre équipe est là pour vous accompagner et répondre à toutes vos questions. Satisfaction garantie."
+
+# Product translations
+"Sac noir": 'Sac noir'
+"Sac beige": 'Sac beige'
+"Sac creme": 'Sac crème'
+"bague": 'Bague'
+"braclet": 'Bracelet'
+"cassquette noir": 'Casquette noir'
+"cassquette rouge": 'Casquette rouge'
+"cassquette gris": 'Casquette gris'
+"boucles": 'Boucles'
