@@ -1,216 +1,103 @@
-# ShopOps for your Symfony app — step-by-step guide (AWS Learner Lab, budget ≈ $50)
+# ShopOps × La Boutique Française — click-by-click guide
 
-## 0. What changes compared with the teacher's version
+Everything runs from **AWS CloudShell** (a terminal inside the AWS console, already logged in with your Learner Lab credentials). You do not need to install anything on your laptop.
 
-| Teacher's version | Your version |
+## What you do vs. what the scripts do
+
+| You do | The scripts do automatically |
 |---|---|
-| 5 microservices (ui, catalog, cart, orders, checkout) | **1 Deployment `symfony`** = 1 pod with 2 containers: `nginx` + `php-fpm` (same as your compose file) |
-| Public AWS images | **2 images you build**: `symfony-php` (code + vendor baked in) and `symfony-nginx` (public/ + nginx conf) |
-| DynamoDB `carts` | DynamoDB `shopops-sessions` (shared PHP sessions, needed because HPA runs 2–5 replicas) |
-| Namespace `retail` | Namespace `symfony` |
-| MySQL/Redis in pods | MySQL in a pod (StatefulSet + gp3 volume). No Redis needed |
+| Copy the ShopOps files into your repo, push | Create remote state, VPC, EKS, ECR, DynamoDB, Lambda, SNS, CloudWatch alarm |
+| Open CloudShell, run 5 commands | Install Jenkins, create the admin user + the pipeline job, generate all passwords |
+| Add the webhook in GitHub (optional, 1 URL) | Build both images, scan them, push to ECR, deploy, run the DB migrations |
+| Take screenshots, record the video | Install Prometheus + Grafana, test alarm/HPA/alerts, destroy everything |
 
-Two changes you must make because of Kubernetes:
-1. **No more bind mount.** The code is copied into the images (`Dockerfile.php`, `Dockerfile.nginx`).
-2. **`fastcgi_pass php:9000` → `127.0.0.1:9000`** in nginx.conf (both containers share one pod). Already done in `docker/nginx.k8s.conf`. If your own `nginx.conf` has custom rules, merge them into that file.
-
-Copy everything in this folder to the **root of your Symfony repo**, keeping the paths.
-
-## Budget (us-east-1, approximate)
-
-| Resource | $/hour | $ per 4 h session |
-|---|---|---|
-| EKS control plane | 0.10 | 0.40 |
-| 2 × t3.medium | 0.083 | 0.33 |
-| Jenkins t3.small | 0.021 | 0.08 |
-| Load balancer (Classic ELB) | 0.025 | 0.10 |
-| EBS volumes (≈ 12 GB), Lambda, SNS, DynamoDB, S3 | ≈ 0.01 | 0.04 |
-| **Total** | **≈ 0.24** | **≈ 1.0** |
-
-Left running 24 h/day it is ≈ $5.8/day, which burns $50 in about 8 days. **Destroy everything at the end of each work session** (`scripts/cleanup.sh`); rebuilding takes ~15–20 min. Total for the whole project: roughly $15–25.
-EKS version: keep `k8s_version` in **standard support** (1.33–1.36 today). Older versions (1.30–1.32) are in extended support and cost 6× more for the control plane.
-
-Tools needed on your laptop: AWS CLI, Terraform, kubectl, Helm, Docker.
+Cost: about **$0.26/hour** while running (≈ $1 per 4-hour session). **Run `99-cleanup.sh` at the end of every session.** Total project: roughly $15–25.
 
 ---
 
-## Step 1 — Initialization & FinOps (1 h)
+## Before you start (once, on your laptop / GitHub)
 
-1. Create a GitHub repo `shopops-symfony` from your project, add the files from this folder, commit. **Never commit** `.env.local`, `*.tfstate`, kubeconfigs.
-2. Start the Learner Lab, copy the AWS CLI credentials into `~/.aws/credentials` (they change each session), then:
-   ```bash
-   aws sts get-caller-identity
-   aws iam get-role --role-name LabRole
+1. **Make the repo public** while you work (GitHub → repo → Settings → Danger Zone → Change visibility). Jenkins clones it without credentials, so a private repo makes the job fail. (Keep `.env.local` and all secrets out of Git anyway.)
+2. In your repo, **delete the old files** `Dockerfile.php`, `Dockerfile.nginx`, `scripts/cleanup.sh`, `scripts/jenkins-kubeconfig.sh` (from the first version) and **copy this folder's content over your repo root**, so you have:
    ```
-3. Budget alert (may be blocked in Learner Lab; if it fails, mention it in your report and track the lab's own balance display):
-   ```bash
-   ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-   aws budgets create-budget --account-id $ACCOUNT \
-     --budget '{"BudgetName":"shopops-10usd","BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}'
+   Dockerfile  Jenkinsfile  config/packages/prod/dynamodb_session.yaml  docker/nginx.k8s.conf
+   k8s/  monitoring/  scripts/  terraform/
    ```
-4. Terraform remote state (created once; it costs almost nothing, so you keep it between sessions):
-   ```bash
-   BUCKET=shopops-tfstate-$ACCOUNT
-   aws s3api create-bucket --bucket $BUCKET --region us-east-1
-   aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
-   aws dynamodb create-table --table-name shopops-tf-lock \
-     --attribute-definitions AttributeName=LockID,AttributeType=S \
-     --key-schema AttributeName=LockID,KeyType=HASH --billing-mode PAY_PER_REQUEST
-   ```
-   Put `$BUCKET` in `terraform/main.tf` (backend block).
+   If you already have your own `nginx.conf`, compare it with `docker/nginx.k8s.conf` and copy any custom rules (upload size, redirects) into it. Do not change `fastcgi_pass 127.0.0.1:9000`.
+3. Optional: if your app needs extra env variables in production (Stripe, Mailjet, `DOMAIN`…), create a file **`.env.aws`** at the repo root with `KEY=value` lines. Add `.env.aws` to `.gitignore`. Script 02 turns it into a Kubernetes secret.
+4. Commit and push to GitHub.
 
-## Step 2 — Terraform foundation (3 h)
+## Session start (every time)
 
-Files: `terraform/main.tf` (VPC, 2 public subnets, IGW, ECR ×2, DynamoDB ×2, EKS, 2 × t3.medium, EBS CSI + metrics-server add-ons), `jenkins.tf`, `serverless.tf`, `jenkins-userdata.sh`, `lambda/handler.py`.
+1. AWS Academy → your Learner Lab → **Start Lab**, wait for the green dot → click **AWS** (opens the console).
+2. Top-right of the console: make sure the region is **N. Virginia (us-east-1)**.
+3. Click the **CloudShell icon** (`>_`, top bar). Wait for the prompt.
+
+## Step 1 — Get your code into CloudShell (first time only)
 
 ```bash
-cd terraform
-terraform init
-terraform plan  -var="my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32"
-terraform apply -var="my_ip_cidr=$(curl -s https://checkip.amazonaws.com)/32"   # ~12-15 min
-aws eks update-kubeconfig --name eks-shopops --region us-east-1
-kubectl get nodes        # 2 nodes Ready
+git clone https://github.com/saidi2004hadayel/la-boutique-francaise.git
+cd la-boutique-francaise
 ```
-Save the outputs: `terraform output`.
+(If the folder already exists from a previous session: `cd la-boutique-francaise && git pull`.)
+All following commands are run **from this folder**.
 
-## Step 3 — Deploy your Symfony app (2.5 h)
+## Step 2 — AWS foundation: `bash scripts/01-infra.sh` (~15 min)
 
-1. **First image push by hand** (Jenkins will take over in step 4):
-   ```bash
-   cd ..   # repo root
-   ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-   REG=$ACCOUNT.dkr.ecr.us-east-1.amazonaws.com
-   aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $REG
-   docker build -f Dockerfile.php   -t $REG/symfony-php:v1 .
-   docker build -f Dockerfile.nginx -t $REG/symfony-nginx:v1 .
-   docker push $REG/symfony-php:v1 && docker push $REG/symfony-nginx:v1
-   ```
-   Test locally first if you can (`docker run`), a broken image is the #1 cause of lost time.
-2. **Secrets** (created by hand, never in Git):
-   ```bash
-   kubectl apply -f k8s/app.yaml --dry-run=client -o name >/dev/null   # sanity check of syntax
-   kubectl create namespace symfony
-   DBPASS=$(openssl rand -hex 12)
-   kubectl -n symfony create secret generic app-secrets \
-     --from-literal=APP_SECRET=$(openssl rand -hex 16) \
-     --from-literal=DB_PASSWORD=$DBPASS \
-     --from-literal=DATABASE_URL="mysql://root:$DBPASS@mysql:3306/app?serverVersion=8.0&charset=utf8mb4"
-   ```
-   (Using PostgreSQL? Tell me and I'll swap the StatefulSet and the Dockerfile extension.)
-3. **Deploy:**
-   ```bash
-   export ECR_PHP=$REG/symfony-php ECR_NGINX=$REG/symfony-nginx TAG=v1
-   envsubst < k8s/app.yaml | kubectl apply -f -
-   kubectl -n symfony get pods -w
-   kubectl -n symfony get svc symfony        # EXTERNAL-IP = your public URL (takes 2-3 min)
-   ```
-4. **Database schema:**
-   ```bash
-   kubectl -n symfony exec deploy/symfony -c php -- php bin/console doctrine:migrations:migrate -n
-   ```
-5. **DynamoDB connection (sessions)**, in your Symfony project:
-   ```bash
-   composer require aws/aws-sdk-php
-   ```
-   `config/services.yaml`:
-   ```yaml
-   services:
-       Aws\DynamoDb\DynamoDbClient:
-           arguments:
-               - { region: '%env(AWS_REGION)%', version: 'latest' }
-       Aws\DynamoDb\SessionHandler:
-           factory: ['Aws\DynamoDb\SessionHandler', 'fromClient']
-           arguments:
-               - '@Aws\DynamoDb\DynamoDbClient'
-               - { table_name: '%env(SESSIONS_TABLE)%', hash_key: 'id', session_lifetime: 1800 }
-   ```
-   `config/packages/framework.yaml`: `framework: { session: { handler_id: Aws\DynamoDb\SessionHandler } }`
-   Credentials come from LabRole via the node's instance metadata, so there are no keys in the code. Check with `aws dynamodb scan --table-name shopops-sessions` after logging in on the site. (Add `AWS_REGION` and `SESSIONS_TABLE` to your `.env` defaults for local dev.)
+It installs Terraform/kubectl/helm, creates the S3 state bucket and lock table, then builds VPC, EKS (2 × t3.medium), ECR, DynamoDB, Lambda/SNS/CloudWatch and the Jenkins server.
+Keep the CloudShell tab open and active. If the session drops, just run the script again: it is safe to repeat.
+Success looks like: `kubectl get nodes` shows 2 nodes `Ready`.
 
-## Step 4 — Jenkins CI/CD (3.5 h)
+## Step 3 — Kubernetes base: `bash scripts/02-cluster.sh` (~1 min)
 
-1. Open `terraform output jenkins_url`. Wait ~5 min after apply (user-data installs everything). Unlock with:
-   `ssh ec2-user@<ip> sudo cat /var/lib/jenkins/secrets/initialAdminPassword` (needs an EC2 key pair; if you have none, use the EC2 console "Connect" button instead).
-2. Install suggested plugins + **GitHub** plugin. Create an admin user.
-3. Kubernetes access for Jenkins (least privilege, no IAM mapping needed):
-   ```bash
-   kubectl apply -f k8s/jenkins-rbac.yaml
-   bash scripts/jenkins-kubeconfig.sh      # creates jenkins-kubeconfig.yaml
-   ```
-   Jenkins → Manage Credentials → Global → Add → **Secret file** → upload it, ID = `kubeconfig`. Then delete the local file.
-4. New item → **Pipeline** → "Pipeline script from SCM" → your repo, path `Jenkinsfile`. Tick "GitHub hook trigger".
-5. GitHub repo → Settings → Webhooks → `http://<jenkins-ip>:8080/github-webhook/`, content type `application/json`, event "push".
-6. Push a visible change (e.g. page title) → Jenkins builds → `kubectl rollout status` OK → refresh the site.
+Creates the `symfony` namespace, generates the DB and app secrets, deploys MySQL and your app, and gives Jenkins limited access. At the end it prints the **Jenkins URL, user and password**. Pods show `ImagePullBackOff` for now: normal, the images do not exist yet.
 
-Notes: the Jenkins public IP changes at every new session, so update the webhook each time. The pipeline pushes to ECR using the instance profile (no keys). On failure it runs `rollout undo` automatically.
+## Step 4 — CI/CD and first deployment: `bash scripts/03-first-build.sh` (~15–20 min)
 
-## Step 5 — Prometheus & Grafana (3 h)
+Jenkins needs about 8 min to install itself after step 2. The script waits, starts the pipeline, and follows it: **build → Trivy scan → push to ECR → deploy to EKS → DB migrations**. At the end it prints **your site URL** (the load balancer DNS can take 2–3 more minutes to resolve).
 
-```bash
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm repo update
-# edit monitoring/values.yaml: set a Grafana password
-helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f monitoring/values.yaml
-kubectl -n monitoring get pvc            # Bound, storage class gp3
-kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
-```
-Grafana on http://localhost:3000 (user `admin`). Built-in Kubernetes dashboards exist; filter on namespace `symfony`; export one as JSON for the deliverable.
-Alert test:
-```bash
-kubectl apply -f monitoring/alert-rules.yaml
-kubectl -n symfony run crashme --image=busybox -- sh -c "exit 1"      # crash loop
-kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090   # Alerts tab
-kubectl -n symfony delete pod crashme
-```
+Open the Jenkins link it prints to take your screenshots (pipeline stages in green).
 
-## Step 6 — CloudWatch & serverless remediation (3 h)
+GitHub webhook (for the demo of "push → automatic deploy"): GitHub repo → Settings → Webhooks → Add → Payload URL `http://<jenkins-ip>:8080/github-webhook/`, content type `application/json`, "Just the push event". Without it Jenkins still polls Git every 2 minutes. The Jenkins IP changes every session.
 
-Already created by Terraform in step 2 (`serverless.tf`): alarm `shopops-node-cpu-high` (>75 %) → SNS `shopops-alerts` → Lambda `shopops-incident-handler` (LabRole) → DynamoDB `shopops-incidents` + JSON in S3.
-Test without waiting for real load:
-```bash
-aws cloudwatch set-alarm-state --alarm-name shopops-node-cpu-high --state-value ALARM --state-reason "manual test"
-aws dynamodb scan --table-name shopops-incidents
-aws s3 ls s3://shopops-incidents-$ACCOUNT/incidents/ --recursive
-aws logs tail /aws/lambda/shopops-incident-handler
-```
-For the "CloudWatch vs Prometheus comparison" deliverable: compare the same CPU spike seen in both (step 7 load test).
+CI/CD demo: change a visible text in a Twig template, `git push`, watch Jenkins build and the site update with zero downtime.
 
-## Step 7 — HPA, rolling update/rollback, post-mortem, cleanup (2 h)
+## Step 5 — Monitoring: `bash scripts/04-monitoring.sh` (~5 min)
 
-1. HPA is in `k8s/app.yaml` (2–5 replicas, 60 % CPU; needs metrics-server, installed by Terraform). `kubectl -n symfony get hpa`
-2. Load test (from your laptop or a temporary pod):
-   ```bash
-   kubectl -n symfony run load --rm -it --image=busybox --restart=Never -- \
-     sh -c 'while true; do wget -q -O- http://symfony >/dev/null; done'
-   kubectl -n symfony get hpa -w
-   ```
-3. Rolling update / rollback:
-   ```bash
-   kubectl -n symfony rollout history deployment/symfony
-   kubectl -n symfony rollout undo deployment/symfony
-   ```
-4. Write the 1-page blameless post-mortem (use the alert/incident from steps 5–6 or a failed deploy): timeline, impact, root cause, what worked, action items.
-5. **Cleanup (every session):** `bash scripts/cleanup.sh`, then check that every list printed at the end is empty.
+Installs Prometheus + Grafana on persistent gp3 volumes and the alert rules. It prints the **Grafana URL and password**. In Grafana: Dashboards → *Kubernetes / Compute Resources / Namespace (Pods)* → namespace `symfony`. Export a dashboard as JSON for the deliverable (Share → Export).
+
+## Step 6+7 — Serverless proof, autoscaling, alerts: `bash scripts/05-verify.sh` (~5 min)
+
+It forces the CloudWatch alarm and shows the incident in DynamoDB, the JSON in S3 and the Lambda log; runs a 90-second load test and prints the HPA scaling 2 → more pods; starts a crashing pod so the `PodInCrashLoopBackOff` alert fires (see it in Grafana → Alerting → Alert rules after ~3 min). Take a screenshot of each.
+Rollback demo: `kubectl -n symfony rollout undo deployment/symfony`.
+
+Then write the 1-page post-mortem about the crash-loop test or any real failed build (timeline, impact, root cause, fix, actions).
+
+## Session end — ALWAYS: `bash scripts/99-cleanup.sh` (~10 min)
+
+Deletes load balancers, volumes, then everything in Terraform, and prints verification lists. **All lists must be empty** (the state bucket and lock table stay on purpose). Screenshot this as FinOps proof. Next session: repeat from "Session start" with steps 2→4 (images are rebuilt by Jenkins, ~20 min total).
 
 ---
 
-## Deliverables checklist
+## What the automation adapts for your app
 
-| Criterion | Where |
+- **Code in the image**, not a bind mount; nginx talks to PHP on `127.0.0.1:9000` (same pod).
+- **Assets:** Webpack Encore built automatically if `webpack.config.js` exists; AssetMapper compiled if `importmap.php` exists; `assets:install` copies bundle assets (EasyAdmin) so nginx can serve them.
+- **Sessions/cart in DynamoDB** in production only: `config/packages/prod/dynamodb_session.yaml` + the Dockerfile adds `aws/aws-sdk-php` automatically if your `composer.json` lacks it. Local dev is unchanged. No AWS keys in code (LabRole via the node).
+- **Database:** MySQL in the cluster. Migrations run after each deploy (`doctrine:migrations:migrate`, or `schema:update` if you have no migrations folder).
+- **Not automated:** product data. If your shop needs fixtures: `kubectl -n symfony exec deploy/symfony -c php -- php bin/console doctrine:fixtures:load -n` (only works if fixtures are installed in prod, i.e. not `require-dev`) or import a SQL dump into the `mysql-0` pod.
+- Images uploaded through your admin are stored inside the pod and lost on redeploy, and not shared between replicas. Fine for the demo; say so in the report (production answer: S3).
+
+## If something fails
+
+| Symptom | Do this |
 |---|---|
-| IaC, no NAT, LabRole, remote state | `terraform/`, step 1 |
-| Jenkins pipeline + webhook | `Jenkinsfile`, step 4 |
-| K8s: probes, rolling update, HPA | `k8s/app.yaml`, step 7 |
-| Prometheus/Grafana on gp3, alert, JSON dashboard | `monitoring/`, step 5 |
-| DynamoDB + CloudWatch → SNS → Lambda → S3 | steps 3 and 6 |
-| Security/FinOps: no keys in Git, restricted ports, CLI-verified cleanup | LabRole everywhere, SG limited to your IP (22), `cleanup.sh` |
-| README, 5–8 min video, post-mortem, defense | README with these steps; record the video while the stack is up |
-
-## Known risk points (check these first if something breaks)
-
-- **Jenkins can't reach `LabInstanceProfile`**: name differs in your account → `aws iam list-instance-profiles`.
-- **ELB stuck in `<pending>`**: subnet tags are in `main.tf`; wait 3 min; `kubectl describe svc symfony`.
-- **Pods can't get AWS credentials** (DynamoDB sessions): the launch template sets hop limit 2; if you changed it, sessions fail.
-- **`cache:warmup` fails in Docker build**: your app may need other env vars at build time; add dummy values in `Dockerfile.php`.
-- **Assets missing (Webpack Encore/AssetMapper)**: run the asset build in `Dockerfile.nginx` stage before `COPY public`.
-- Learner Lab credentials expire each session: re-copy them, then `aws eks update-kubeconfig` again.
+| `01-infra.sh`: `LabInstanceProfile` not found | `aws iam list-instance-profiles --query 'InstanceProfiles[].InstanceProfileName'` and use that name in `terraform/jenkins.tf` |
+| Out of disk in CloudShell | `rm -rf ~/.terraform* ; rm -rf /tmp/tfplugins` and re-run |
+| CloudShell not available in your lab | Run the same scripts from any Linux/macOS/WSL terminal with the lab credentials from "AWS Details" (AWS CLI + git + unzip needed) |
+| Jenkins never ready | EC2 console → `shopops-jenkins` → Actions → Monitor and troubleshoot → **Get system log**; look for `JENKINS BOOTSTRAP DONE` or the error just above |
+| Build fails at *Build Docker images* | Click the failed stage in Jenkins: the Docker error names the missing PHP extension or build variable; fix `Dockerfile`, push, Jenkins rebuilds by itself |
+| Site shows 502 | `kubectl -n symfony logs deploy/symfony -c php` (PHP error) and `-c nginx` |
+| Site shows 500 | `kubectl -n symfony exec deploy/symfony -c php -- tail -50 var/log/prod.log`; usually a missing env variable → add it to `.env.aws`, run `bash scripts/02-cluster.sh`, then `kubectl -n symfony rollout restart deployment/symfony` |
+| Re-running `02-cluster.sh` after a build | It resets images to the placeholder; run `bash scripts/03-first-build.sh` again |
+| Learner Lab session expired | Start the lab again; CloudShell and the infra are still there if the 4 h didn't end the account's resources. If the lab reset, run steps 2→4 again |

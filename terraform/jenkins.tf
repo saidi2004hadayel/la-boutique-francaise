@@ -1,4 +1,4 @@
-# terraform/jenkins.tf — Jenkins on EC2 t3.small with the Learner Lab instance profile (no AWS keys)
+# terraform/jenkins.tf — Jenkins on EC2 (Learner Lab instance profile = LabRole, no AWS keys anywhere)
 
 data "aws_ami" "al2023" {
   most_recent = true
@@ -14,15 +14,7 @@ resource "aws_security_group" "jenkins" {
   vpc_id = aws_vpc.main.id
 
   ingress {
-    description = "SSH from my IP only"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.my_ip_cidr]
-  }
-
-  ingress {
-    description = "Jenkins UI + GitHub webhook"
+    description = "Jenkins UI + GitHub webhook (login protected)"
     from_port   = 8080
     to_port     = 8080
     protocol    = "tcp"
@@ -39,14 +31,25 @@ resource "aws_security_group" "jenkins" {
 
 resource "aws_instance" "jenkins" {
   ami                    = data.aws_ami.al2023.id
-  instance_type          = "t3.small"
+  instance_type          = "t3.medium" # docker builds (composer + npm) need >2 GB RAM
   subnet_id              = aws_subnet.public[0].id
   vpc_security_group_ids = [aws_security_group.jenkins.id]
-  iam_instance_profile   = "LabInstanceProfile" # instance profile that wraps LabRole in Learner Lab
-  user_data              = file("${path.module}/jenkins-userdata.sh")
+  iam_instance_profile   = "LabInstanceProfile" # instance profile wrapping LabRole in Learner Lab
+
+  user_data = templatefile("${path.module}/jenkins-userdata.sh.tftpl", {
+    repo_url       = var.repo_url
+    git_branch     = var.git_branch
+    admin_password = var.jenkins_admin_password
+  })
+  user_data_replace_on_change = true
+
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+  }
 
   root_block_device {
-    volume_size = 20
+    volume_size = 30
     volume_type = "gp3"
   }
 
@@ -54,4 +57,3 @@ resource "aws_instance" "jenkins" {
 }
 
 output "jenkins_url" { value = "http://${aws_instance.jenkins.public_ip}:8080" }
-output "jenkins_ssh" { value = "ssh -i <your-key> ec2-user@${aws_instance.jenkins.public_ip}" }

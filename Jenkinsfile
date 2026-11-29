@@ -1,12 +1,10 @@
-// Jenkinsfile — Build -> Trivy scan -> Push to ECR -> Deploy to EKS -> verify rollout
+// Jenkinsfile — Build -> Trivy scan -> Push to ECR -> Deploy to EKS -> DB migrations
+// The job "shopops-symfony" that runs this file is created automatically by Terraform (see jenkins-userdata.sh.tftpl).
 pipeline {
   agent any
 
-  triggers { githubPush() }
-
   environment {
     AWS_REGION = 'us-east-1'
-    CLUSTER    = 'eks-shopops'
     NAMESPACE  = 'symfony'
   }
 
@@ -14,10 +12,12 @@ pipeline {
     stage('Prepare') {
       steps {
         script {
-          env.ACCOUNT   = sh(script: 'aws sts get-caller-identity --query Account --output text', returnStdout: true).trim()
-          env.REGISTRY  = "${env.ACCOUNT}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
-          env.PHP_IMG   = "${env.REGISTRY}/symfony-php:${env.BUILD_NUMBER}"
-          env.NGINX_IMG = "${env.REGISTRY}/symfony-nginx:${env.BUILD_NUMBER}"
+          env.ACCOUNT      = sh(script: 'aws sts get-caller-identity --query Account --output text', returnStdout: true).trim()
+          env.REGISTRY     = "${env.ACCOUNT}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
+          env.PHP_IMG      = "${env.REGISTRY}/symfony-php:${env.BUILD_NUMBER}"
+          env.NGINX_IMG    = "${env.REGISTRY}/symfony-nginx:${env.BUILD_NUMBER}"
+          env.STATE_BUCKET = "shopops-tfstate-${env.ACCOUNT}"
+          env.KUBECONFIG   = "${env.WORKSPACE}/.kubeconfig"
         }
       }
     }
@@ -25,18 +25,18 @@ pipeline {
     stage('Build Docker images') {
       steps {
         sh '''
-          docker build -f Dockerfile.php   -t $PHP_IMG   .
-          docker build -f Dockerfile.nginx -t $NGINX_IMG .
+          docker build -f Dockerfile --target php   -t $PHP_IMG   .
+          docker build -f Dockerfile --target nginx -t $NGINX_IMG .
         '''
       }
     }
 
     stage('Trivy security scan') {
       steps {
-        // exit-code 0 = report only. Switch to 1 to fail the build on CRITICAL findings.
+        // Report only (exit-code 0). Set --exit-code 1 to block the pipeline on CRITICAL findings.
         sh '''
-          trivy image --severity HIGH,CRITICAL --exit-code 0 $PHP_IMG
-          trivy image --severity HIGH,CRITICAL --exit-code 0 $NGINX_IMG
+          trivy image --severity HIGH,CRITICAL --exit-code 0 $PHP_IMG   || echo "WARN: trivy could not scan php image"
+          trivy image --severity HIGH,CRITICAL --exit-code 0 $NGINX_IMG || echo "WARN: trivy could not scan nginx image"
         '''
       }
     }
@@ -53,11 +53,27 @@ pipeline {
 
     stage('Deploy to Amazon EKS') {
       steps {
-        // "kubeconfig" = Secret file credential created in Jenkins (see GUIDE.md step 4)
-        withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
+        // kubeconfig of the least-privilege ServiceAccount "jenkins-deployer" is uploaded to S3 by scripts/02-cluster.sh
+        sh '''
+          aws s3 cp s3://$STATE_BUCKET/jenkins/kubeconfig.yaml $KUBECONFIG
+          kubectl -n $NAMESPACE set image deployment/symfony php=$PHP_IMG nginx=$NGINX_IMG
+          kubectl -n $NAMESPACE rollout status deployment/symfony --timeout=300s
+        '''
+      }
+    }
+
+    stage('Database migrations') {
+      steps {
+        // A migration problem marks the build UNSTABLE but does not roll back the new version.
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
           sh '''
-            kubectl -n $NAMESPACE set image deployment/symfony php=$PHP_IMG nginx=$NGINX_IMG
-            kubectl -n $NAMESPACE rollout status deployment/symfony --timeout=180s
+            kubectl -n $NAMESPACE rollout status statefulset/mysql --timeout=180s
+            kubectl -n $NAMESPACE exec deploy/symfony -c php -- sh -c '
+              if ls migrations/*.php >/dev/null 2>&1; then
+                php bin/console doctrine:migrations:migrate -n --allow-no-migration
+              else
+                php bin/console doctrine:schema:update --force --complete
+              fi'
           '''
         }
       }
@@ -66,10 +82,11 @@ pipeline {
 
   post {
     failure {
-      withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
-        sh 'kubectl -n $NAMESPACE rollout undo deployment/symfony || true'
-      }
+      sh 'kubectl -n $NAMESPACE rollout undo deployment/symfony || true'
     }
-    always { sh 'docker image prune -f || true'; cleanWs() }
+    always {
+      sh 'docker image prune -f || true'
+      deleteDir()
+    }
   }
 }

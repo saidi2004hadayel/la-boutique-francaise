@@ -1,6 +1,7 @@
-# Light kube-prometheus-stack for 2 x t3.medium, persistent gp3 volumes
+# Light kube-prometheus-stack for 2 x t3.medium, persistent gp3 volumes.
+# The Grafana admin password is passed by scripts/04-monitoring.sh (--set), nothing to edit here.
 alertmanager:
-  enabled: false          # saves RAM; alerts are visible in the Prometheus UI / Grafana
+  enabled: false          # saves RAM; alerts are visible in Grafana > Alerting
 
 prometheus:
   prometheusSpec:
@@ -18,9 +19,8 @@ prometheus:
             requests: { storage: 5Gi }
 
 grafana:
-  adminPassword: "CHANGE-ME-before-install"
   service:
-    type: ClusterIP       # use: kubectl port-forward (no extra load balancer cost)
+    type: LoadBalancer    # public URL so you can open it from your browser (deleted by the cleanup script)
   persistence:
     enabled: true
     storageClassName: gp3

@@ -7,13 +7,12 @@ terraform {
     archive = { source = "hashicorp/archive", version = "~> 2.4" }
   }
 
-  # Created by hand in Step 1 (see GUIDE.md). Backend blocks cannot use variables:
-  # replace the bucket name with yours.
+  # Bucket is passed by scripts/01-infra.sh (-backend-config="bucket=..."), nothing to edit here.
   backend "s3" {
-    bucket         = "CHANGE-ME-shopops-tfstate"
     key            = "shopops/terraform.tfstate"
     region         = "us-east-1"
     dynamodb_table = "shopops-tf-lock"
+    encrypt        = true
   }
 }
 
@@ -32,15 +31,25 @@ variable "k8s_version" {
   default = "1.34"
 }
 
-variable "my_ip_cidr" {
+variable "repo_url" {
   type        = string
-  description = "Your public IP as x.x.x.x/32 (SSH + Jenkins UI)"
+  description = "Public HTTPS URL of your GitHub repo (set automatically by scripts/env.sh)"
+}
+
+variable "git_branch" {
+  type    = string
+  default = "main"
+}
+
+variable "jenkins_admin_password" {
+  type      = string
+  sensitive = true
 }
 
 variable "jenkins_ui_cidr" {
   type        = string
   default     = "0.0.0.0/0"
-  description = "Who can reach Jenkins :8080. Must stay open for GitHub webhooks (or use GitHub's hook CIDRs)."
+  description = "Who can reach Jenkins :8080 (login protected). Keep open for GitHub webhooks."
 }
 
 data "aws_caller_identity" "current" {}

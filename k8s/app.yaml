@@ -118,6 +118,9 @@ spec:
               valueFrom: { secretKeyRef: { name: app-secrets, key: APP_SECRET } }
             - name: DATABASE_URL
               valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
+          # Optional extra variables (Stripe, Mailjet, DOMAIN...) from the secret "app-extra" (see scripts/02-cluster.sh, file .env.aws)
+          envFrom:
+            - secretRef: { name: app-extra, optional: true }
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { memory: 384Mi }

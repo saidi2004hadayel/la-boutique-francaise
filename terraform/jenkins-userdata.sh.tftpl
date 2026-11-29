@@ -1,0 +1,104 @@
+#!/bin/bash
+# Jenkins bootstrap (rendered by Terraform templatefile). Log: /var/log/jenkins-bootstrap.log
+# Result after ~8 min: Jenkins on :8080, admin user, plugins, and the pipeline job "shopops-symfony" already created.
+exec > >(tee /var/log/jenkins-bootstrap.log | logger -t user-data -s 2>/dev/console) 2>&1
+set -ux
+
+# swap: safety net for docker builds on a 4 GB instance
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+
+dnf install -y docker git java-17-amazon-corretto-headless wget
+systemctl enable --now docker
+
+wget -O /etc/yum.repos.d/jenkins.repo https://pkg.jenkins.io/redhat-stable/jenkins.repo
+rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+dnf install -y jenkins
+usermod -aG docker jenkins
+
+KVER=$(curl -fsSL https://dl.k8s.io/release/stable.txt)
+curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/$KVER/bin/linux/amd64/kubectl"
+chmod +x /usr/local/bin/kubectl
+curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin || echo "WARN: trivy install failed"
+
+# --- Jenkins without the setup wizard, admin user created by a startup script ---
+mkdir -p /etc/systemd/system/jenkins.service.d /var/lib/jenkins/init.groovy.d
+cat > /etc/systemd/system/jenkins.service.d/override.conf <<'EOF'
+[Service]
+Environment="JAVA_OPTS=-Djenkins.install.runSetupWizard=false -Xmx1g"
+Environment="JENKINS_ADMIN_PASSWORD=${admin_password}"
+EOF
+
+cat > /var/lib/jenkins/init.groovy.d/01-admin.groovy <<'EOF'
+import jenkins.model.*
+import hudson.security.*
+def j = Jenkins.get()
+def realm = new HudsonPrivateSecurityRealm(false)
+realm.createAccount("admin", System.getenv("JENKINS_ADMIN_PASSWORD"))
+j.setSecurityRealm(realm)
+def strategy = new FullControlOnceLoggedInAuthorizationStrategy()
+strategy.setAllowAnonymousRead(false)
+j.setAuthorizationStrategy(strategy)
+j.save()
+EOF
+chown -R jenkins:jenkins /var/lib/jenkins/init.groovy.d
+
+# pipeline job definition: reads the Jenkinsfile from your repo, polls every 2 min (+ GitHub webhook if you add it)
+cat > /root/job.xml <<'EOF'
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job">
+  <description>Build, scan, push to ECR, deploy to EKS</description>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition" plugin="workflow-cps">
+    <scm class="hudson.plugins.git.GitSCM" plugin="git">
+      <configVersion>2</configVersion>
+      <userRemoteConfigs>
+        <hudson.plugins.git.UserRemoteConfig>
+          <url>${repo_url}</url>
+        </hudson.plugins.git.UserRemoteConfig>
+      </userRemoteConfigs>
+      <branches>
+        <hudson.plugins.git.BranchSpec>
+          <name>*/${git_branch}</name>
+        </hudson.plugins.git.BranchSpec>
+      </branches>
+    </scm>
+    <scriptPath>Jenkinsfile</scriptPath>
+    <lightweight>true</lightweight>
+  </definition>
+  <triggers>
+    <hudson.triggers.SCMTrigger>
+      <spec>H/2 * * * *</spec>
+    </hudson.triggers.SCMTrigger>
+  </triggers>
+</flow-definition>
+EOF
+
+systemctl daemon-reload
+systemctl enable --now jenkins
+
+wait_jenkins() {
+  for i in $(seq 1 120); do
+    curl -sf -o /dev/null http://localhost:8080/login && return 0
+    sleep 5
+  done
+  return 1
+}
+
+PASS='${admin_password}'
+wait_jenkins
+curl -sf -u "admin:$PASS" -o /root/jenkins-cli.jar http://localhost:8080/jnlpJars/jenkins-cli.jar
+CLI="java -jar /root/jenkins-cli.jar -s http://localhost:8080/ -auth admin:$PASS"
+
+# update-center data may not be ready on first boot: retry
+for i in $(seq 1 12); do
+  $CLI install-plugin git workflow-aggregator github -deploy && break
+  sleep 30
+done
+$CLI restart
+sleep 30
+wait_jenkins
+
+for i in $(seq 1 10); do
+  $CLI create-job shopops-symfony < /root/job.xml && break
+  sleep 15
+done
+echo "JENKINS BOOTSTRAP DONE"

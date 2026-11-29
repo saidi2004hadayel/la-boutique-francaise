@@ -1,0 +1,27 @@
+# Loaded ONLY in APP_ENV=prod (so local dev is untouched).
+# Sessions (login + cart) are stored in DynamoDB so every replica sees the same session.
+# AWS credentials come from the node's LabRole (instance metadata): no keys in code.
+framework:
+    session:
+        handler_id: app.session.dynamodb_handler
+
+services:
+    app.dynamodb_client:
+        class: Aws\DynamoDb\DynamoDbClient
+        arguments:
+            - region: '%env(default:aws_region_default:AWS_REGION)%'
+              version: 'latest'
+
+    app.session.dynamodb_handler:
+        class: Aws\DynamoDb\SessionHandler
+        factory: ['Aws\DynamoDb\SessionHandler', 'fromClient']
+        arguments:
+            - '@app.dynamodb_client'
+            - table_name: '%env(default:sessions_table_default:SESSIONS_TABLE)%'
+              hash_key: 'id'
+              session_lifetime: 1800
+              consistent_read: true
+
+parameters:
+    aws_region_default: 'us-east-1'
+    sessions_table_default: 'shopops-sessions'
