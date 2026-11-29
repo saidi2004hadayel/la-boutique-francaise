@@ -1,0 +1,34 @@
+# Light kube-prometheus-stack for 2 x t3.medium, persistent gp3 volumes
+alertmanager:
+  enabled: false          # saves RAM; alerts are visible in the Prometheus UI / Grafana
+
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits: { memory: 900Mi }
+    ruleSelectorNilUsesHelmValues: false
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests: { storage: 5Gi }
+
+grafana:
+  adminPassword: "CHANGE-ME-before-install"
+  service:
+    type: ClusterIP       # use: kubectl port-forward (no extra load balancer cost)
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 2Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }   # not reachable on EKS (managed control plane)

@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: symfony-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: symfony
+      rules:
+        - alert: PodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="symfony"}[5m]) > 2
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "Container {{ $labels.container }} in {{ $labels.pod }} is restarting repeatedly"
+        - alert: PodInCrashLoopBackOff
+          expr: kube_pod_container_status_waiting_reason{namespace="symfony", reason="CrashLoopBackOff"} == 1
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.pod }} is in CrashLoopBackOff"

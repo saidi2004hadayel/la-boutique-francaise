@@ -1,0 +1,14 @@
+.git
+.github
+vendor
+node_modules
+var
+terraform
+k8s
+monitoring
+docker-compose*.yml
+compose*.yaml
+.env.local
+.env.*.local
+*.tfstate*
+.terraform
