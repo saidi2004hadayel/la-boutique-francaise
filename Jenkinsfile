@@ -73,7 +73,8 @@ pipeline {
                 php bin/console doctrine:migrations:migrate -n --allow-no-migration
               else
                 php bin/console doctrine:schema:update --force --complete
-              fi'
+              fi
+              php bin/console messenger:setup-transports -n || true'
           '''
         }
       }
@@ -82,9 +83,10 @@ pipeline {
 
   post {
     failure {
-      sh 'kubectl -n $NAMESPACE rollout undo deployment/symfony || true'
+      // only if the deploy stage got far enough to download the kubeconfig
+      sh '[ -f "$KUBECONFIG" ] && kubectl -n $NAMESPACE rollout undo deployment/symfony || true'
     }
-    always {
+    cleanup {
       sh 'docker image prune -f || true'
       deleteDir()
     }
