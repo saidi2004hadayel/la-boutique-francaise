@@ -6,12 +6,10 @@
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock* symfony.lock* ./
-RUN if grep -q '"aws/aws-sdk-php"' composer.json; then \
-      composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs; \
-    else \
-      composer require "aws/aws-sdk-php:^3" --update-no-dev --no-scripts --prefer-dist --no-interaction --ignore-platform-reqs; \
-    fi
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
 COPY . .
+# AWS SDK is added AFTER the project files are copied, so composer.json and composer.lock stay consistent with vendor/
+RUN grep -q '"aws/aws-sdk-php"' composer.json || composer require "aws/aws-sdk-php:^3" --update-no-dev --no-scripts --prefer-dist --no-interaction --ignore-platform-reqs
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
 
 ############ 2. Front-end build (only if the project uses Webpack Encore)
@@ -33,6 +31,8 @@ WORKDIR /var/www/symfony
 COPY --from=vendor /app /var/www/symfony
 COPY --from=assets /app/public /var/www/symfony/public
 ENV APP_ENV=prod APP_DEBUG=0
+# Fail the BUILD (not the website) if the AWS SDK is missing from the autoloader
+RUN php -r 'require "vendor/autoload.php"; exit(class_exists("Aws\\DynamoDb\\SessionHandler") ? 0 : 1);' || (echo "ERROR: aws/aws-sdk-php missing from vendor/" && ls vendor | head -50 && exit 1)
 # Dummy values only for the build; real ones come from Kubernetes secrets at runtime.
 RUN mkdir -p var/cache var/log public \
  && export APP_SECRET=build DATABASE_URL="mysql://u:p@127.0.0.1:3306/db?serverVersion=8.4" \
