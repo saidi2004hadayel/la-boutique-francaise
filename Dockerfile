@@ -9,7 +9,7 @@ COPY composer.json composer.lock* symfony.lock* ./
 RUN if grep -q '"aws/aws-sdk-php"' composer.json; then \
       composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs; \
     else \
-      composer require "aws/aws-sdk-php:^3" --update-no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs; \
+      composer require "aws/aws-sdk-php:^3" --update-no-dev --no-scripts --prefer-dist --no-interaction --ignore-platform-reqs; \
     fi
 COPY . .
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
@@ -35,9 +35,9 @@ COPY --from=assets /app/public /var/www/symfony/public
 ENV APP_ENV=prod APP_DEBUG=0
 # Dummy values only for the build; real ones come from Kubernetes secrets at runtime.
 RUN mkdir -p var/cache var/log public \
- && export APP_SECRET=build DATABASE_URL="mysql://u:p@127.0.0.1:3306/db?serverVersion=8.0" \
+ && export APP_SECRET=build DATABASE_URL="mysql://u:p@127.0.0.1:3306/db?serverVersion=8.4" \
  && (php bin/console assets:install public --env=prod || echo "WARN: assets:install failed (EasyAdmin/bundles assets may be missing)") \
- && ( [ ! -f importmap.php ] || php bin/console asset-map:compile --env=prod || echo "WARN: asset-map:compile failed" ) \
+ && ( [ ! -f importmap.php ] || ( php bin/console importmap:install --env=prod && php bin/console asset-map:compile --env=prod ) || echo "WARN: importmap/asset-map failed (JS/CSS may be missing)" ) \
  && (php bin/console cache:warmup --env=prod || echo "WARN: cache warmup failed, cache will be built on first request") \
  && chown -R www-data:www-data var public
 EXPOSE 9000
