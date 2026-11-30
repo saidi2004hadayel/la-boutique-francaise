@@ -9,7 +9,7 @@ COPY composer.json composer.lock* symfony.lock* ./
 RUN if grep -q '"aws/aws-sdk-php"' composer.json; then \
       composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs; \
     else \
-      composer require "aws/aws-sdk-php:^3" --update-no-dev --no-scripts ... \
+      composer require "aws/aws-sdk-php:^3" --update-no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs; \
     fi
 COPY . .
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts
