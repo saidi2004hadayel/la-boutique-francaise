@@ -23,7 +23,7 @@ RUN if [ -f webpack.config.js ] && [ -f package.json ]; then \
     else echo "No Webpack Encore detected: skipping front-end build"; fi
 
 ############ 3. PHP-FPM image
-FROM php:8.3-fpm AS php
+FROM php:8.4-fpm AS php
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libicu-dev libzip-dev unzip libpng-dev libjpeg-dev libfreetype6-dev \
  && docker-php-ext-configure gd --with-jpeg --with-freetype \
